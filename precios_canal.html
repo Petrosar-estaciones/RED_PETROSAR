@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precios por canal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de trabajo, clara y precisa, como una planilla de precios bien armada.
+   IDEA: el cartel de precios del surtidor (pilón) — cifras grandes por producto.
+   PICTURE: tablero de precios nuevos arriba, con cada producto en su carril.
+   COLOUR and TYPE: blanco + tinta, campo verde menta para resultados; Space Grotesk + Inter.
+   LAYOUT: tablero de resultados arriba, tabla comparativa, luego costos por canal editables. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b10);--ink:light-dark(#0b0b10,#f2f4f3);--mute:light-dark(#5b5f66,#a3a8ad);--line:light-dark(#e3e5e8,#24262c);--mint:light-dark(#b8f5d0,#123a26);--mintink:light-dark(#0b3d22,#b8f5d0);--field:light-dark(#f6f7f8,#15161b);--neg:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,46px)}h2{font-size:24px;margin-bottom:14px}
+.sub{color:var(--mute);margin:8px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between}
+.ctrls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--mintink);outline-offset:2px}
+input.num{width:9.5em;text-align:right;font-variant-numeric:tabular-nums}
+input.pct{width:6.5em;text-align:right}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.board{background:var(--mint);color:var(--mintink)}
+.lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:22px}
+.lane{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;display:grid;gap:16px}
+.lane h3{font:700 22px/1.1 "Space Grotesk",sans-serif;margin:0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.big{font:700 clamp(40px,7vw,64px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:end}
+.k{display:grid;gap:2px}.k span{font-size:13px;color:var(--mute)}.k b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.meter{position:relative;height:38px;border-radius:8px;background:var(--field);overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;width:3px;border-radius:2px}
+.meter .fill{position:absolute;inset:0 auto 0 0;background:var(--mint)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
+.legend em{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;font-weight:600;color:var(--mute);vertical-align:bottom;white-space:normal;min-width:7em}
+th:first-child,td:first-child{text-align:left;min-width:6em}
+td.hl{background:var(--mint);color:var(--mintink);font-weight:600}
+.neg{color:var(--neg)}
+.costs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px}
+.ctab td input{width:9em}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+tr.tot td{font-weight:700;border-bottom:2px solid var(--ink)}
+@media(max-width:600px){table{font-size:13px}.lane{padding:16px}}
+@media(prefers-reduced-motion:no-preference){.meter .fill{transition:width .35s ease}}
+</style>
+</head>
+<body>
+<section class="band">
+ <div class="wrap top">
+  <div>
+   <h1>Precios por canal de venta</h1>
+   <p class="sub">Retail vs. B2B Mayorista, sugerido Axion surtidor y cálculo de precios nuevos por % de espacio.</p>
+  </div>
+  <div class="ctrls">
+   <label class="f">Fecha de lista<input id="fecha" type="text" value="27/11/2026" style="width:8em"></label>
+   <label class="f">Redondeo precio nuevo
+    <select id="redondeo"><option value="0.01">Centavos</option><option value="1" selected>Peso entero</option><option value="10">Múltiplo de 10</option></select>
+   </label>
+   <button id="reset">Restaurar valores</button>
+  </div>
+ </div>
+</section>
+
+<section class="band board">
+ <div class="wrap">
+  <h2>Nuevo precio surtidor (retail)</h2>
+  <div class="legend">
+   <span><em style="background:#0b0b10"></em>Costo retail</span>
+   <span><em style="background:#00a862"></em>Sugerido Axion</span>
+   <span><em style="background:#c2410c"></em>Importe actual</span>
+   <span><em style="background:#2563eb"></em>Precio nuevo</span>
+  </div>
+  <div class="lanes" id="lanes"></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Comparativo por producto</h2>
+  <div class="scroll">
+   <table>
+    <thead><tr>
+     <th>Producto</th><th>Final Retail</th><th>Final B2B Mayorista</th><th>% B2B vs Retail</th>
+     <th>Sugerido Axion surtidor</th><th>% sugerido s/ Retail</th>
+     <th>Importe actual</th><th>% actual s/ Retail</th><th>% actual vs sugerido</th>
+     <th>% espacio a aplicar</th><th>Precio nuevo</th><th>Nuevo vs actual</th>
+    </tr></thead>
+    <tbody id="comp"></tbody>
+   </table>
+  </div>
+  <p class="note">% B2B vs Retail = B2B ÷ Retail − 1. Los % sugerido, actual y espacio se calculan sobre el precio final Retail. Precio nuevo = Retail × (1 + % espacio).</p>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Composición del precio final por canal</h2>
+  <div class="costs" id="costs"></div>
+  <p class="note">IVA 21% + percepción 3% se calcula sobre el neto (24%). Total = Neto + IVA y percepción + ITC + IDC. Los valores se guardan en este navegador.</p>
+ </div>
+</section>
+
+<script>
+{
+const DEF={
+ fecha:"27/11/2026",
+ prods:[
+  {id:"gasoil",n:"Gasoil",ret:{neto:1591.99,itc:159.266,idc:33.524},b2b:{neto:1673.80,itc:159.266,idc:33.524},sug:2549,act:3117,esp:null},
+  {id:"euro",n:"Euro",ret:{neto:1647.02,itc:159.266,idc:33.524},b2b:{neto:1896.078,itc:159.266,idc:33.524},sug:2749,act:3494,esp:null}
+ ],
+ iva:24, red:"1"
+};
+const KEY="precios-canal-v2";
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.prods)S=JSON.parse(JSON.stringify(DEF));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const nf=new Intl.NumberFormat("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const nf4=new Intl.NumberFormat("es-AR",{minimumFractionDigits:4,maximumFractionDigits:4});
+const money=v=>"$ "+nf.format(v);
+const pct=v=>(v>=0?"":"−")+nf.format(Math.abs(v*100))+"%";
+const parse=s=>{if(typeof s==="number")return s;s=String(s).trim().replace(/\$/g,"").replace(/\s/g,"");if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const v=parseFloat(s);return isNaN(v)?0:v};
+
+const ivaAmt=c=>c.neto*S.iva/100;
+const total=c=>c.neto+ivaAmt(c)+c.itc+c.idc;
+const espOf=p=>p.esp==null?(p.sug/total(p.ret)-1):p.esp;
+const round=v=>{const r=parseFloat(S.red);return Math.round(v/r)*r};
+
+const $=id=>document.getElementById(id);
+
+function renderCosts(){
+ $("costs").innerHTML=S.prods.map((p,i)=>`
+ <div><h3 style="font:700 20px 'Space Grotesk',sans-serif;margin:0 0 8px">${p.n}</h3>
+ <div class="scroll"><table class="ctab"><thead><tr><th>Concepto</th><th>Retail</th><th>B2B Mayorista</th></tr></thead><tbody>
+  <tr><td>Neto</td><td><input class="num" data-i="${i}" data-c="ret" data-k="neto" value="${nf4.format(p.ret.neto)}" inputmode="decimal"></td><td><input class="num" data-i="${i}" data-c="b2b" data-k="neto" value="${nf4.format(p.b2b.neto)}" inputmode="decimal"></td></tr>
+  <tr><td>IVA 21% + Perc. 3%</td><td id="iv-${i}-ret"></td><td id="iv-${i}-b2b"></td></tr>
+  <tr><td>ITC</td><td><input class="num" data-i="${i}" data-c="ret" data-k="itc" value="${nf4.format(p.ret.itc)}" inputmode="decimal"></td><td><input class="num" data-i="${i}" data-c="b2b" data-k="itc" value="${nf4.format(p.b2b.itc)}" inputmode="decimal"></td></tr>
+  <tr><td>IDC</td><td><input class="num" data-i="${i}" data-c="ret" data-k="idc" value="${nf4.format(p.ret.idc)}" inputmode="decimal"></td><td><input class="num" data-i="${i}" data-c="b2b" data-k="idc" value="${nf4.format(p.b2b.idc)}" inputmode="decimal"></td></tr>
+  <tr class="tot"><td>Total</td><td id="tt-${i}-ret"></td><td id="tt-${i}-b2b"></td></tr>
+ </tbody></table></div></div>`).join("");
+}
+
+function renderLanes(){
+ $("lanes").innerHTML=S.prods.map((p,i)=>`
+ <article class="lane">
+  <h3><span>${p.n}</span>
+   <span class="row" style="gap:8px">
+    <label class="f" style="font-family:Inter">Sugerido Axion<input class="num" id="sug-${i}" data-i="${i}" data-f="sug" value="${nf.format(p.sug)}" inputmode="decimal"></label>
+    <label class="f" style="font-family:Inter">Importe actual<input class="num" id="act-${i}" data-i="${i}" data-f="act" value="${nf.format(p.act)}" inputmode="decimal"></label>
+   </span>
+  </h3>
+  <div class="row" style="justify-content:space-between">
+   <div class="k"><span>Precio nuevo</span><div class="big" id="nv-${i}"></div></div>
+   <label class="f">% espacio sobre Retail<input class="pct" id="esp-${i}" data-i="${i}" data-f="esp" inputmode="decimal"></label>
+  </div>
+  <div class="meter" id="m-${i}"><div class="fill"></div><i style="background:#0b0b10"></i><i style="background:#00a862"></i><i style="background:#c2410c"></i><i style="background:#2563eb;width:5px"></i></div>
+  <div class="row">
+   <div class="k"><span>Costo retail</span><b id="cr-${i}"></b></div>
+   <div class="k"><span>vs. sugerido</span><b id="vs-${i}"></b></div>
+   <div class="k"><span>vs. actual</span><b id="va-${i}"></b></div>
+  </div>
+  <div class="row" style="gap:8px">
+   <button data-i="${i}" data-q="sug">Usar % sugerido</button>
+   <button data-i="${i}" data-q="act">Usar % actual</button>
+  </div>
+ </article>`).join("");
+}
+
+function update(){
+ $("fecha").value=S.fecha;$("redondeo").value=S.red;
+ let rows="";
+ S.prods.forEach((p,i)=>{
+  const r=total(p.ret),b=total(p.b2b),e=espOf(p),nv=round(r*(1+e));
+  ["ret","b2b"].forEach(c=>{$(`iv-${i}-${c}`).textContent=money(ivaAmt(p[c]));$(`tt-${i}-${c}`).textContent="$ "+nf4.format(total(p[c]))});
+  const espEl=$(`esp-${i}`);if(document.activeElement!==espEl)espEl.value=nf.format(e*100);
+  $(`nv-${i}`).textContent=money(nv);
+  $(`cr-${i}`).textContent=money(r);
+  const ds=nv-p.sug,da=nv-p.act;
+  $(`vs-${i}`).textContent=(ds>=0?"+":"−")+money(Math.abs(ds));
+  $(`va-${i}`).textContent=(da>=0?"+":"−")+money(Math.abs(da));
+  $(`va-${i}`).className=da<0?"neg":"";
+  const mx=Math.max(r,p.sug,p.act,nv)*1.06,m=$(`m-${i}`),ticks=m.querySelectorAll("i");
+  [r,p.sug,p.act,nv].forEach((v,j)=>ticks[j].style.left=`calc(${v/mx*100}% - 2px)`);
+  m.querySelector(".fill").style.width=(nv/mx*100)+"%";
+  rows+=`<tr><td><b>${p.n}</b></td><td>${money(r)}</td><td>${money(b)}</td><td>${pct(b/r-1)}</td>
+   <td>${money(p.sug)}</td><td>${pct(p.sug/r-1)}</td><td>${money(p.act)}</td><td>${pct(p.act/r-1)}</td><td>${pct(p.act/p.sug-1)}</td>
+   <td class="hl">${pct(e)}</td><td class="hl">${money(nv)}</td><td class="${da<0?'neg':''}">${pct(nv/p.act-1)}</td></tr>`;
+ });
+ $("comp").innerHTML=rows;
+ save();
+}
+
+renderCosts();renderLanes();update();
+
+document.addEventListener("change",ev=>{
+ const t=ev.target,i=t.dataset.i;
+ if(t.id==="fecha"){S.fecha=t.value;return save()}
+ if(t.id==="redondeo"){S.red=t.value;return update()}
+ if(i==null)return;
+ const p=S.prods[+i];
+ if(t.dataset.c){p[t.dataset.c][t.dataset.k]=parse(t.value);t.value=nf4.format(p[t.dataset.c][t.dataset.k])}
+ else if(t.dataset.f==="esp"){p.esp=parse(t.value)/100}
+ else if(t.dataset.f){p[t.dataset.f]=parse(t.value);t.value=nf.format(p[t.dataset.f])}
+ update();
+});
+document.addEventListener("input",ev=>{
+ const t=ev.target;if(t.dataset.f==="esp"){S.prods[+t.dataset.i].esp=parse(t.value)/100;update()}
+});
+document.addEventListener("click",ev=>{
+ const t=ev.target.closest("button");if(!t)return;
+ if(t.id==="reset"){S=JSON.parse(JSON.stringify(DEF));renderCosts();renderLanes();return update()}
+ const p=S.prods[+t.dataset.i],r=total(p.ret);
+ p.esp=t.dataset.q==="sug"?p.sug/r-1:p.act/r-1;update();
+});
+}
+</script>
+</body>
+</html>
