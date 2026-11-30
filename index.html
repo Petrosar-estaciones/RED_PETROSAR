@@ -311,9 +311,10 @@ async function gasGet(action){
 // - tanques: corte de UN tanque puntual (los demás tanques de esa estación siguen con su corte/stock de siempre).
 //   El stock es el litraje medido al cierre del día anterior a la fecha de corte.
 const CONFIG_FIJA={
-  ESTACIONCD:{fechaCorte:"2026-10-13", stockInicial:{tk1:12400,tk2:7980,tk3:4400}}, // cierre 12/10/2026
-  PLANTAGRANEL:{tanques:{tk2:{fechaCorte:"2026-11-01", stock:14000}}}, // Euro Tk2 — cierre 31/10/2026
-  TRESPICOS:{tanques:{tk1:{fechaCorte:"2026-11-01", stock:7600}}},     // Euro Tk1 — cierre 31/10/2026
+  // Corte 30/11/2026 00 hs — stock medido al cierre del 29/11/2026
+  ESTACIONCD:{fechaCorte:"2026-11-30", stockInicial:{tk1:6700 /*Euro Tk1*/, tk2:5500 /*Euro Tk2*/, tk3:9500 /*Gasoil Tk3*/}},
+  PLANTAGRANEL:{fechaCorte:"2026-11-30", stockInicial:{tk1:1300 /*Gasoil Tk1*/, tk2:30772 /*Euro Tk2*/, tk3:1200 /*Euro Tk3*/}},
+  TRESPICOS:{tanques:{tk1:{fechaCorte:"2026-11-01", stock:7600}}},     // Euro Tk1 — cierre 31/10/2026 (sin cambios)
 };
 const _fijaCorte=Object.fromEntries(Object.entries(CONFIG_FIJA).filter(([k,v])=>v.fechaCorte).map(([k,v])=>[k,v.fechaCorte]));
 // Aplica los stocks fijos (de estación completa y de tanque puntual) sobre un objeto stockInicial
@@ -939,7 +940,7 @@ function App(){
     ESTACIONCD:{tk1:12400,tk2:7980,tk3:4400},
     BASECR:{tk1:0},
   }));
-  const [fechaCorte,setFechaCorte]=useState({TRESPICOS:"2026-09-01",ESTACIONCD:"2026-10-13",VALLE:"2026-09-01"});
+  const [fechaCorte,setFechaCorte]=useState({TRESPICOS:"2026-09-01",VALLE:"2026-09-01",..._fijaCorte});
   const [plantaData,setPlantaData]=useState(null);
   const [plantaLoading,setPlantaLoading]=useState(false);
   const [baseCRData,setBaseCRData]=useState(null);
