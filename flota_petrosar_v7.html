@@ -610,9 +610,16 @@ function parsarFuente(table,fuente,from,to,filtVeh=null){
     if(ri<=fuente.headerRows)continue;
     if(!row.c)continue;
     // Filtro cliente (PETROSAR en col R)
+    // Excepción: cargas de internos de la estación (EESS_INTERNOS) facturadas a cliente
+    // "ESTACION CD" en una remota (ej. 1131 en TP) → se toman y se asignan a EESS CD
+    let clienteEESS=false;
     if(fuente.filtroCliente){
       const cli=s(row,17).toUpperCase();
-      if(!cli.includes('PETROSAR')){skipCliente++;continue;}
+      if(!cli.includes('PETROSAR')){
+        const esEstacion=cli.replace(/Ó/g,'O').includes('ESTACION CD');
+        if(esEstacion && EESS_INTERNOS.includes(+v(row,fuente.iInterno))) clienteEESS=true;
+        else {skipCliente++;continue;}
+      }
     }
     // Filtro internos específicos (Planta por col J)
     if(fuente.filtroInternos){
@@ -693,7 +700,7 @@ function parsarFuente(table,fuente,from,to,filtVeh=null){
       // VHCD: producto VH → VH, resto → CD
       punto=prodRaw.toUpperCase().includes('VH')?'VH':'CD';
     }
-    if(reasignarEESS) punto='EESS CD';
+    if(reasignarEESS||clienteEESS) punto='EESS CD';
     // Filtro vehículo
     if(filtVeh){
       const okP=pat&&pat===norm(filtVeh.Dominio);
