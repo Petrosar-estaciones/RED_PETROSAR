@@ -920,6 +920,44 @@
 
   const PUNTOS = ['Planta Granel','Estación CD','Valle Hermoso','Tres Picos','Anticlinal Grande','Base CR','Resero'];
 
+  // ── Puntos con bandera Axion ──
+  // Desde el mes indicado (inclusive) el punto se valoriza con la pestaña "Precios Axion"
+  // del mismo Sheet de precios. Columnas de esa pestaña:
+  // A=Mes | B=Neto Euro | C=Neto Gasoil | D=Imp.Int Euro | E=Imp.Int Gasoil | F=CO2 Euro | G=CO2 Gasoil
+  const AXION_GID = '574770758';   // ← pegar acá el gid de la pestaña "Precios Axion" (número que aparece en la URL: ...#gid=XXXX)
+  const PUNTOS_AXION = { 'Estación CD': '2026-11' };
+
+  function mesKeyDeCelda(cell) {
+    if(!cell || cell.v === null || cell.v === undefined) return '';
+    const rv = cell.v;
+    if(typeof rv === 'string' && rv.startsWith('Date(')) {
+      const parts = rv.replace('Date(','').replace(')','').split(',').map(Number);
+      return `${parts[0]}-${String(parts[1]+1).padStart(2,'0')}`;
+    }
+    if(typeof rv === 'string') return rv.trim();
+    if(typeof rv === 'number') {
+      const dt = new Date(Math.round((rv - 25569) * 86400 * 1000));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,'0')}`;
+    }
+    return cell.f ? String(cell.f).trim() : '';
+  }
+
+  // Devuelve los precios por litro que corresponden a un punto en un mes
+  function preciosPunto(punto, mk) {
+    const desde = PUNTOS_AXION[punto];
+    if (desde && mk >= desde) {
+      const a = (window._stockPreciosAxion || {})[mk];
+      if (!a) return { axion:true, falta:true, netoE:0, impE:0, co2E:0, netoG:0, impG:0, co2G:0 };
+      return { axion:true, falta:false,
+        netoE:a.netoEuro||0, impE:a.impEuro||0, co2E:a.co2Euro||0,
+        netoG:a.netoGasoil||0, impG:a.impGasoil||0, co2G:a.co2Gasoil||0 };
+    }
+    const p = (window._stockPrecios || {})[mk] || {};
+    return { axion:false, falta:false,
+      netoE:p.valorEuro||0, impE:p.impEuro||0, co2E:p.co2Euro||0,
+      netoG:p.valorGasoil||0, impG:p.impGasoil||0, co2G:p.co2Gasoil||0 };
+  }
+
   function fmtN2(n) {
     if(!n && n!==0) return '0,00';
     return n.toLocaleString('es-AR', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -955,10 +993,28 @@
     document.getElementById('stock-loading').textContent = 'Cargando stock…';
 
     try {
-      const [tblStock, tblPrecios] = await Promise.all([
+      const [tblStock, tblPrecios, tblAxion] = await Promise.all([
         fetchGvizStock(STOCK_SHEET_ID, STOCK_GID),
-        fetchGvizStock(PRECIOS_SHEET_ID, PRECIOS_GID)
+        fetchGvizStock(PRECIOS_SHEET_ID, PRECIOS_GID),
+        AXION_GID ? fetchGvizStock(PRECIOS_SHEET_ID, AXION_GID).catch(e => { console.error('Precios Axion:', e); return null; }) : Promise.resolve(null)
       ]);
+
+      // ── Parsear precios Axion ──
+      const preciosAxion = {};
+      if (tblAxion) tblAxion.rows.forEach(row => {
+        const mk = mesKeyDeCelda(row.c[0]);
+        if(!mk) return;
+        preciosAxion[mk] = {
+          netoEuro:  parseGvizNum(row.c[1]),
+          netoGasoil:parseGvizNum(row.c[2]),
+          impEuro:   parseGvizNum(row.c[3]),
+          impGasoil: parseGvizNum(row.c[4]),
+          co2Euro:   parseGvizNum(row.c[5]),
+          co2Gasoil: parseGvizNum(row.c[6]),
+        };
+      });
+      window._stockPreciosAxion = preciosAxion;
+      console.log('Precios Axion keys:', Object.keys(preciosAxion));
 
       // ── Parsear precios ──
       const precios = {};
@@ -1103,6 +1159,19 @@
           &nbsp;·&nbsp; Gasoil: $${fmtN2(netoGasoil)} neto + $${fmtN2(impGasoil)} imp + $${fmtN2(co2Gasoil)} CO2 = <b>$${fmtN2(totalGasoil)}/lts</b>
         </div>`;
 
+        // Línea de precios Axion (si algún punto es Axion en este mes)
+        const puntosAxMes = PUNTOS.filter(pt => PUNTOS_AXION[pt] && mk >= PUNTOS_AXION[pt]);
+        if (puntosAxMes.length) {
+          const ax = preciosPunto(puntosAxMes[0], mk);
+          html += ax.falta
+            ? `<div style="margin-bottom:8px;font-size:12px;color:#b91c1c"><b>⚠ Falta el precio Axion de este mes</b> (pestaña "Precios Axion"${AXION_GID ? '' : ' — falta configurar AXION_GID'}). ${puntosAxMes.join(', ')} queda sin valorizar.</div>`
+            : `<div style="margin-bottom:8px;font-size:12px;color:var(--ink-soft)">
+                <b style="color:#c8102e">Axion</b> (${puntosAxMes.join(', ')})
+                &nbsp;·&nbsp; Euro: $${fmtN2(ax.netoE)} neto + $${fmtN2(ax.impE)} imp + $${fmtN2(ax.co2E)} CO2 = <b>$${fmtN2(ax.netoE+ax.impE+ax.co2E)}/lts</b>
+                &nbsp;·&nbsp; Gasoil: $${fmtN2(ax.netoG)} neto + $${fmtN2(ax.impG)} imp + $${fmtN2(ax.co2G)} CO2 = <b>$${fmtN2(ax.netoG+ax.impG+ax.co2G)}/lts</b>
+              </div>`;
+        }
+
         // Encabezado
         html += `<div style="overflow-x:auto"><table class="stock-tbl" style="margin-bottom:24px">
           <thead>
@@ -1131,13 +1200,16 @@
           const ltsE = filaEuro   ? (filaEuro.lts[i]   || 0) : 0;
           const ltsG = filaGasoil ? (filaGasoil.lts[i] || 0) : 0;
 
+          // Precio según bandera del punto en este mes
+          const pp = preciosPunto(punto, mk);
+
           // Cada multiplicación redondeada a 2 dígitos
-          const netoE = r(ltsE * netoEuro);
-          const impE  = r(ltsE * impEuro);
-          const co2E  = r(ltsE * co2Euro);
-          const netoG = r(ltsG * netoGasoil);
-          const impG  = r(ltsG * impGasoil);
-          const co2G  = r(ltsG * co2Gasoil);
+          const netoE = r(ltsE * pp.netoE);
+          const impE  = r(ltsE * pp.impE);
+          const co2E  = r(ltsE * pp.co2E);
+          const netoG = r(ltsG * pp.netoG);
+          const impG  = r(ltsG * pp.impG);
+          const co2G  = r(ltsG * pp.co2G);
           const valT  = r(netoE+impE+co2E+netoG+impG+co2G);
 
           totLtsE+=ltsE; totLtsG+=ltsG;
@@ -1148,7 +1220,7 @@
           const l = (v) => v ? fmtLts(v) : '—';
 
           html += `<tr>
-            <td style="text-align:left;font-weight:600">${punto}</td>
+            <td style="text-align:left;font-weight:600">${punto}${pp.axion ? ' <span style="font-size:10px;font-weight:700;color:#fff;background:#c8102e;border-radius:4px;padding:1px 5px">AXION</span>' : ''}${pp.falta ? ' <span style="color:#b91c1c" title="Falta precio Axion">⚠</span>' : ''}</td>
             <td>${l(ltsE)}</td><td>${d(netoE)}</td><td>${d(impE)}</td><td>${d(co2E)}</td>
             <td>${l(ltsG)}</td><td>${d(netoG)}</td><td>${d(impG)}</td><td>${d(co2G)}</td>
             <td class="stock-val-total">${(ltsE||ltsG) ? fmtPesos(valT) : '—'}</td>
@@ -1169,6 +1241,7 @@
         const filaGasoilExp = filaGasoil;
         window._lastStockData = {
           mesLabel: mes.filas[0]?.mesLabel || mk,
+          mk,
           precios: precios[mk] || {},
           puntos: PUNTOS.map((punto, i) => ({
             punto,
@@ -1186,10 +1259,7 @@
 
   function exportarStock() {
     if(!window._lastStockData){ alert('Primero cargá el stock.'); return; }
-    const { mesLabel, puntos, precios: p } = window._lastStockData;
-
-    const netoEuro=p.valorEuro||0, impEuro=p.impEuro||0, co2Euro=p.co2Euro||0;
-    const netoGasoil=p.valorGasoil||0, impGasoil=p.impGasoil||0, co2Gasoil=p.co2Gasoil||0;
+    const { mesLabel, mk, puntos } = window._lastStockData;
     const r = v => Math.round(v*100)/100;
 
     const wb = XLSX.utils.book_new();
@@ -1199,30 +1269,30 @@
     // Headers
     const headers = [
       ['Sector','Euro Diesel Lts','Neto Euro ($)','Imp.Int Euro ($)','CO2 Euro ($)',
-       'Gasoil Lts','Neto Gasoil ($)','Imp.Int Gasoil ($)','CO2 Gasoil ($)','Valorización Total ($)']
+       'Gasoil Lts','Neto Gasoil ($)','Imp.Int Gasoil ($)','CO2 Gasoil ($)','Valorización Total ($)','Bandera']
     ];
 
+    const tot = {ltsE:0,ltsG:0,netoE:0,impE:0,co2E:0,netoG:0,impG:0,co2G:0};
     const rows = puntos.map(({punto, ltsE, ltsG}) => {
-      const netoE = r(ltsE * netoEuro);
-      const impE  = r(ltsE * impEuro);
-      const co2E  = r(ltsE * co2Euro);
-      const netoG = r(ltsG * netoGasoil);
-      const impG  = r(ltsG * impGasoil);
-      const co2G  = r(ltsG * co2Gasoil);
+      const pp = preciosPunto(punto, mk);
+      const netoE = r(ltsE * pp.netoE);
+      const impE  = r(ltsE * pp.impE);
+      const co2E  = r(ltsE * pp.co2E);
+      const netoG = r(ltsG * pp.netoG);
+      const impG  = r(ltsG * pp.impG);
+      const co2G  = r(ltsG * pp.co2G);
       const valT  = r(netoE+impE+co2E+netoG+impG+co2G);
-      return [punto, ltsE||0, netoE, impE, co2E, ltsG||0, netoG, impG, co2G, valT];
+      tot.ltsE+=ltsE; tot.ltsG+=ltsG;
+      tot.netoE+=netoE; tot.impE+=impE; tot.co2E+=co2E;
+      tot.netoG+=netoG; tot.impG+=impG; tot.co2G+=co2G;
+      const bandera = pp.axion ? (pp.falta ? 'Axion (SIN PRECIO)' : 'Axion') : '';
+      return [punto, ltsE||0, netoE, impE, co2E, ltsG||0, netoG, impG, co2G, valT, bandera];
     });
 
     // Total row
-    const tot = puntos.reduce((acc, {ltsE, ltsG}) => {
-      acc.ltsE+=ltsE; acc.ltsG+=ltsG;
-      acc.netoE+=r(ltsE*netoEuro); acc.impE+=r(ltsE*impEuro); acc.co2E+=r(ltsE*co2Euro);
-      acc.netoG+=r(ltsG*netoGasoil); acc.impG+=r(ltsG*impGasoil); acc.co2G+=r(ltsG*co2Gasoil);
-      return acc;
-    }, {ltsE:0,ltsG:0,netoE:0,impE:0,co2E:0,netoG:0,impG:0,co2G:0});
     rows.push(['TOTAL', tot.ltsE, r(tot.netoE), r(tot.impE), r(tot.co2E),
                         tot.ltsG, r(tot.netoG), r(tot.impG), r(tot.co2G),
-                        r(tot.netoE+tot.impE+tot.co2E+tot.netoG+tot.impG+tot.co2G)]);
+                        r(tot.netoE+tot.impE+tot.co2E+tot.netoG+tot.impG+tot.co2G), '']);
 
     const ws = XLSX.utils.aoa_to_sheet([...headers, ...rows]);
 
@@ -1244,12 +1314,12 @@
 
     ws['!cols'] = [
       {wch:20},{wch:12},{wch:18},{wch:18},{wch:16},
-      {wch:12},{wch:18},{wch:18},{wch:16},{wch:22}
+      {wch:12},{wch:18},{wch:18},{wch:16},{wch:22},{wch:18}
     ];
 
     // Title row above headers
     XLSX.utils.sheet_add_aoa(ws, [[`Stock por Punto — ${mesLabel}`]], {origin:'A1'});
-    ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:rows.length+1, c:9}});
+    ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:rows.length+1, c:10}});
 
     XLSX.utils.book_append_sheet(wb, ws, 'Stock por Punto');
     XLSX.writeFile(wb, `Stock_${mesLabel.replace(/\s+/g,'-')}.xlsx`);
