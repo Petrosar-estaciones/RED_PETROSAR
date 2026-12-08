@@ -101,6 +101,8 @@
   .sum-card{ border:1px solid var(--line); border-radius:9px; padding:14px 16px; }
   .sum-card.diesel{ border-top:3px solid var(--amber); }
   .sum-card.gasoil{ border-top:3px solid var(--petrol); }
+  .sum-card.axion{ border-top:3px solid #c8102e; }
+  .sum-card.axion .sc-title{ color:#c8102e; }
   .sum-card .sc-title{ font-family:var(--display); font-weight:600; font-size:13.5px; margin-bottom:10px; }
   .sc-row{ display:flex; justify-content:space-between; font-size:12.5px; padding:3px 0; }
   .sc-row .k{ color:var(--ink-soft); }
@@ -239,7 +241,7 @@
       <div class="panel-head"><h2><span class="step-chip">5</span><span id="proveedor-titulo">Resumen por proveedor</span></h2></div>
       <div class="panel-body" style="overflow-x:auto;">
         <table>
-          <thead><tr><th>Proveedor</th><th>Euro Diesel (L)</th><th>Gasoil (L)</th><th>Litros totales</th><th>Neto total</th></tr></thead>
+          <thead><tr id="thead-proveedor"></tr></thead>
           <tbody id="tbody-proveedor"></tbody>
         </table>
       </div>
@@ -296,6 +298,15 @@
   const state = { scriptUrl: 'https://script.google.com/macros/s/AKfycbzmJmn0Aa_abliT8ooZQCtI-Nja3_xQb8WxXmRMudnxA_S4uOLg9z1sxvnQdR7KHYl5/exec', rows: [], mesFiltro: 'todos', anioFiltro: null, dirty: new Set(), timers: new Map() };
   const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const STORAGE_KEY = 'combex_compras_combustible_config';
+
+  // Productos que se pueden asignar a cada compra (nombre exacto que se guarda en el Sheet)
+  const PRODUCTOS = [
+    { n:'Euro Diesel',           cls:'diesel', color:'#2F8F4E' },
+    { n:'Gasoil',                cls:'gasoil', color:'#E8720C' },
+    { n:'Axion Quantium Diesel', cls:'axion',  color:'#C8102E' },
+    { n:'Axion Diesel X10',      cls:'axion',  color:'#6E0A1E' },
+  ];
+  const NOMBRES_PROD = PRODUCTOS.map(p => p.n);
 
   function toast(msg){
     const t = document.getElementById('toast');
@@ -518,8 +529,7 @@
         '<td class="cell-editable"><input type="number" step="1" min="0" class="qty-input" data-fila="'+r.fila+'" value="'+(r.cantidad || '')+'"></td>' +
         '<td class="cell-editable"><select class="prod-select'+prodEmpty+'" data-fila="'+r.fila+'">' +
           '<option value=""'+(!r.producto?' selected':'')+'>— elegir —</option>' +
-          '<option value="Euro Diesel"'+(r.producto==='Euro Diesel'?' selected':'')+'>Euro Diesel</option>' +
-          '<option value="Gasoil"'+(r.producto==='Gasoil'?' selected':'')+'>Gasoil</option>' +
+          PRODUCTOS.map(p => '<option value="'+p.n+'"'+(r.producto===p.n?' selected':'')+'>'+p.n+'</option>').join('') +
         '</select></td>' +
         '<td class="num-cell">'+fmtMoney(r.neto)+'</td>' +
         '<td class="num-cell">'+(r.costo ? fmtMoney(r.costo) : '—')+'</td>' +
@@ -607,7 +617,7 @@
 
   function groupByProducto(rowsIn){
     const base = rowsIn || state.rows;
-    return ['Euro Diesel','Gasoil'].map(p => {
+    return NOMBRES_PROD.map(p => {
       const rs = base.filter(r => r.producto === p);
       const litros = rs.reduce((s,r) => s + (r.cantidad||0), 0);
       const neto = rs.reduce((s,r) => s + (r.neto||0), 0);
@@ -626,7 +636,7 @@
     const titulo = document.getElementById('resumen-titulo');
     titulo.textContent = 'Resumen por producto — ' + (state.mesFiltro!=='todos' ? mesLabel(state.mesFiltro) : 'todos los meses');
     document.getElementById('summary-cards').innerHTML = groups.map(g => (
-      '<div class="sum-card '+(g.producto==='Euro Diesel'?'diesel':'gasoil')+'">' +
+      '<div class="sum-card '+PRODUCTOS.find(x => x.n===g.producto).cls+'">' +
         '<div class="sc-title">'+g.producto+'</div>' +
         '<div class="sc-row"><span class="k">Litros</span><span class="v">'+fmtLitros(g.litros)+'</span></div>' +
         '<div class="sc-row"><span class="k">Neto</span><span class="v">'+fmtMoney(g.neto)+'</span></div>' +
@@ -641,20 +651,24 @@
     const rows = filteredRows();
     const map = new Map();
     rows.forEach(r => {
-      if (!map.has(r.proveedor)) map.set(r.proveedor, { diesel:0, gasoil:0, neto:0 });
+      if (!map.has(r.proveedor)) map.set(r.proveedor, { lts:{}, neto:0 });
       const e = map.get(r.proveedor);
-      if (r.producto === 'Euro Diesel') e.diesel += (r.cantidad||0);
-      else if (r.producto === 'Gasoil') e.gasoil += (r.cantidad||0);
+      if (NOMBRES_PROD.includes(r.producto)) e.lts[r.producto] = (e.lts[r.producto]||0) + (r.cantidad||0);
       e.neto += (r.neto||0);
     });
+    // Solo columnas de productos con litros en el período
+    const prodsUsados = NOMBRES_PROD.filter(p => Array.from(map.values()).some(e => e.lts[p]));
+    const cols = prodsUsados.length ? prodsUsados : NOMBRES_PROD.slice(0,2);
+    document.getElementById('thead-proveedor').innerHTML =
+      '<th>Proveedor</th>' + cols.map(p => '<th>'+p+' (L)</th>').join('') + '<th>Litros totales</th><th>Neto total</th>';
     document.getElementById('proveedor-titulo').textContent = 'Resumen por proveedor — ' + (state.mesFiltro!=='todos' ? mesLabel(state.mesFiltro) : 'todos los meses');
-    document.getElementById('tbody-proveedor').innerHTML = Array.from(map.entries()).map(([prov,e]) => (
-      '<tr><td class="prov-cell">'+(prov||'—')+'</td>' +
-      '<td class="num-cell">'+fmtLitros(e.diesel)+'</td>' +
-      '<td class="num-cell">'+fmtLitros(e.gasoil)+'</td>' +
-      '<td class="num-cell">'+fmtLitros(e.diesel+e.gasoil)+'</td>' +
-      '<td class="num-cell">'+fmtMoney(e.neto)+'</td></tr>'
-    )).join('') || '<tr><td colspan="5" class="hint" style="padding:10px;">Sin datos todavía</td></tr>';
+    document.getElementById('tbody-proveedor').innerHTML = Array.from(map.entries()).map(([prov,e]) => {
+      const tot = NOMBRES_PROD.reduce((s,p) => s + (e.lts[p]||0), 0);
+      return '<tr><td class="prov-cell">'+(prov||'—')+'</td>' +
+        cols.map(p => '<td class="num-cell">'+fmtLitros(e.lts[p]||0)+'</td>').join('') +
+        '<td class="num-cell">'+fmtLitros(tot)+'</td>' +
+        '<td class="num-cell">'+fmtMoney(e.neto)+'</td></tr>';
+    }).join('') || '<tr><td colspan="'+(cols.length+3)+'" class="hint" style="padding:10px;">Sin datos todavía</td></tr>';
   }
 
   function populateAnioFilter(){
@@ -671,10 +685,9 @@
     const map = new Map();
     state.rows.forEach(r => {
       if (!r.mesKey || r.mesKey.split('-')[0] !== anio) return;
-      if (!map.has(r.mesKey)) map.set(r.mesKey, { diesel:0, gasoil:0 });
+      if (!map.has(r.mesKey)) map.set(r.mesKey, {});
       const e = map.get(r.mesKey);
-      if (r.producto === 'Euro Diesel') e.diesel += (r.cantidad||0);
-      else if (r.producto === 'Gasoil') e.gasoil += (r.cantidad||0);
+      if (NOMBRES_PROD.includes(r.producto)) e[r.producto] = (e[r.producto]||0) + (r.cantidad||0);
     });
     const keys = Array.from(map.keys()).sort();
 
@@ -686,10 +699,11 @@
       return;
     }
 
-    const dieselRow = keys.map(k => map.get(k).diesel);
-    const gasoilRow = keys.map(k => map.get(k).gasoil);
-    const totalRow = keys.map((k,i) => dieselRow[i] + gasoilRow[i]);
     const sum = arr => arr.reduce((s,v) => s+v, 0);
+    // Euro Diesel y Gasoil siempre; los productos Axion solo si tienen litros en el año
+    const filasProd = PRODUCTOS.map(p => ({ n:p.n, vals: keys.map(k => map.get(k)[p.n] || 0) }))
+      .filter((f,i) => i < 2 || sum(f.vals) > 0);
+    const totalRow = keys.map((k,i) => filasProd.reduce((s,f) => s + f.vals[i], 0));
 
     function fila(label, vals, total, cls){
       return '<tr'+(cls?(' class="'+cls+'"'):'')+'><td class="prov-cell">'+label+'</td>' +
@@ -698,8 +712,7 @@
     }
 
     document.getElementById('tbody-mensual').innerHTML =
-      fila('Euro Diesel', dieselRow, sum(dieselRow)) +
-      fila('Gasoil', gasoilRow, sum(gasoilRow)) +
+      filasProd.map(f => fila(f.n, f.vals, sum(f.vals))).join('') +
       fila('Total', totalRow, sum(totalRow), 'foot-row');
   }
 
@@ -742,10 +755,9 @@
     const map = new Map();
     state.rows.forEach(r => {
       if (!r.mesKey) return;
-      if (!map.has(r.mesKey)) map.set(r.mesKey, { diesel:0, gasoil:0 });
+      if (!map.has(r.mesKey)) map.set(r.mesKey, {});
       const e = map.get(r.mesKey);
-      if (r.producto === 'Euro Diesel') e.diesel += (r.cantidad||0);
-      else if (r.producto === 'Gasoil') e.gasoil += (r.cantidad||0);
+      if (NOMBRES_PROD.includes(r.producto)) e[r.producto] = (e[r.producto]||0) + (r.cantidad||0);
     });
     const keys = Array.from(map.keys()).sort();
     const container = document.getElementById('chart-container');
@@ -753,9 +765,9 @@
       container.innerHTML = '<div class="empty-state">Hace falta más de un mes cargado para mostrar la evolución.</div>';
       return;
     }
-    const dieselVals = keys.map(k => map.get(k).diesel);
-    const gasoilVals = keys.map(k => map.get(k).gasoil);
-    const totalVals = keys.map((k,i) => dieselVals[i] + gasoilVals[i]);
+    const series = PRODUCTOS.map(p => ({ n:p.n, color:p.color, vals: keys.map(k => map.get(k)[p.n] || 0) }))
+      .filter((sr,i) => i < 2 || sr.vals.some(v => v > 0));
+    const totalVals = keys.map((k,i) => series.reduce((s,sr) => s + sr.vals[i], 0));
     const maxV = Math.max(...totalVals) || 1;
     const scale = niceScale(maxV, 5);
     const yMax = scale.max;
@@ -789,17 +801,14 @@
       '<div style="position:relative;">' +
       '<div style="display:flex; gap:18px; align-items:center; margin-bottom:10px; font-size:12.5px; flex-wrap:wrap;">' +
         '<span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:3px; background:#132226; display:inline-block;"></span>Total</span>' +
-        '<span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:3px; background:#2F8F4E; display:inline-block;"></span>Euro Diesel</span>' +
-        '<span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:3px; background:#E8720C; display:inline-block;"></span>Gasoil</span>' +
+        series.map(sr => '<span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:3px; background:'+sr.color+'; display:inline-block;"></span>'+sr.n+'</span>').join('') +
       '</div>' +
       '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:'+W+'px; display:block;">' +
         gridSvg +
         '<path d="'+lineFor(totalVals)+'" fill="none" stroke="#132226" stroke-width="2.5"></path>' +
-        '<path d="'+lineFor(dieselVals)+'" fill="none" stroke="#2F8F4E" stroke-width="2"></path>' +
-        '<path d="'+lineFor(gasoilVals)+'" fill="none" stroke="#E8720C" stroke-width="2"></path>' +
+        series.map(sr => '<path d="'+lineFor(sr.vals)+'" fill="none" stroke="'+sr.color+'" stroke-width="2"></path>').join('') +
         dotsFor(totalVals, '#132226', 'Total') +
-        dotsFor(dieselVals, '#2F8F4E', 'Euro Diesel') +
-        dotsFor(gasoilVals, '#E8720C', 'Gasoil') +
+        series.map(sr => dotsFor(sr.vals, sr.color, sr.n)).join('') +
         labelsSvg +
       '</svg>' +
       '<div id="chart-tooltip" style="position:absolute; display:none; pointer-events:none; background:#132226; color:#fff; '
@@ -873,16 +882,18 @@
 
     const provMap = new Map();
     state.rows.forEach(r => {
-      if (!provMap.has(r.proveedor)) provMap.set(r.proveedor, { diesel:0, gasoil:0, neto:0, total:0 });
+      if (!provMap.has(r.proveedor)) provMap.set(r.proveedor, { lts:{}, neto:0, total:0 });
       const e = provMap.get(r.proveedor);
-      if (r.producto === 'Euro Diesel') e.diesel += (r.cantidad||0);
-      else if (r.producto === 'Gasoil') e.gasoil += (r.cantidad||0);
+      if (NOMBRES_PROD.includes(r.producto)) e.lts[r.producto] = (e.lts[r.producto]||0) + (r.cantidad||0);
       e.neto += (r.neto||0); e.total += (r.total||0);
     });
-    const resumenProveedor = Array.from(provMap.entries()).map(([prov, e]) => ({
-      'Proveedor': prov, 'Euro Diesel (L)': +e.diesel.toFixed(2), 'Gasoil (L)': +e.gasoil.toFixed(2),
-      'Litros totales': +(e.diesel + e.gasoil).toFixed(2), 'Neto total': +e.neto.toFixed(2), 'Total facturado': +e.total.toFixed(2)
-    }));
+    const resumenProveedor = Array.from(provMap.entries()).map(([prov, e]) => {
+      const o = { 'Proveedor': prov };
+      NOMBRES_PROD.forEach(p => { o[p + ' (L)'] = +(e.lts[p]||0).toFixed(2); });
+      o['Litros totales'] = +NOMBRES_PROD.reduce((s,p) => s + (e.lts[p]||0), 0).toFixed(2);
+      o['Neto total'] = +e.neto.toFixed(2); o['Total facturado'] = +e.total.toFixed(2);
+      return o;
+    });
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detalle), 'Detalle');
@@ -1127,6 +1138,63 @@
     }
   }
 
+  // Arma una tabla de stock para una lista de puntos.
+  // cfg: { mk, filaEuro, filaGasoil, puntos:[{punto,i}], prodE, prodG, colE, colG, colGtxt, titulo }
+  function tablaStock(cfg) {
+    const r = v => Math.round(v*100)/100;
+    const t = {ltsE:0,ltsG:0,netoE:0,impE:0,co2E:0,netoG:0,impG:0,co2G:0};
+    const filas = [];
+    let html = `<div style="overflow-x:auto"><table class="stock-tbl" style="margin-bottom:10px">
+      <thead>
+        <tr>
+          <th rowspan="2" style="text-align:left">Sector</th>
+          <th colspan="4" style="background:${cfg.colE};text-align:center">${cfg.prodE}</th>
+          <th colspan="4" style="background:${cfg.colG};color:${cfg.colGtxt};text-align:center">${cfg.prodG}</th>
+          <th rowspan="2" style="background:#b45309">Valorización Total ($)</th>
+        </tr>
+        <tr>
+          <th style="background:${cfg.colE}">Lts</th><th style="background:${cfg.colE}">Neto ($)</th>
+          <th style="background:${cfg.colE}">Imp.Int ($)</th><th style="background:${cfg.colE}">CO2 ($)</th>
+          <th style="background:${cfg.colG};color:${cfg.colGtxt}">Lts</th><th style="background:${cfg.colG};color:${cfg.colGtxt}">Neto ($)</th>
+          <th style="background:${cfg.colG};color:${cfg.colGtxt}">Imp.Int ($)</th><th style="background:${cfg.colG};color:${cfg.colGtxt}">CO2 ($)</th>
+        </tr>
+      </thead><tbody>`;
+
+    cfg.puntos.forEach(({punto, i}) => {
+      const ltsE = cfg.filaEuro   ? (cfg.filaEuro.lts[i]   || 0) : 0;
+      const ltsG = cfg.filaGasoil ? (cfg.filaGasoil.lts[i] || 0) : 0;
+      const pp = preciosPunto(punto, cfg.mk);
+
+      // Cada multiplicación redondeada a 2 dígitos
+      const netoE = r(ltsE * pp.netoE), impE = r(ltsE * pp.impE), co2E = r(ltsE * pp.co2E);
+      const netoG = r(ltsG * pp.netoG), impG = r(ltsG * pp.impG), co2G = r(ltsG * pp.co2G);
+      const valT  = r(netoE+impE+co2E+netoG+impG+co2G);
+
+      t.ltsE+=ltsE; t.ltsG+=ltsG;
+      t.netoE+=netoE; t.impE+=impE; t.co2E+=co2E;
+      t.netoG+=netoG; t.impG+=impG; t.co2G+=co2G;
+      filas.push({ punto, ltsE, netoE, impE, co2E, ltsG, netoG, impG, co2G, valT, falta: pp.falta });
+
+      const d = (v) => v ? fmtPesos(v) : '—';
+      const l = (v) => v ? fmtLts(v) : '—';
+      html += `<tr>
+        <td style="text-align:left;font-weight:600">${punto}${pp.falta ? ' <span style="color:#b91c1c" title="Falta precio Axion">⚠</span>' : ''}</td>
+        <td>${l(ltsE)}</td><td>${d(netoE)}</td><td>${d(impE)}</td><td>${d(co2E)}</td>
+        <td>${l(ltsG)}</td><td>${d(netoG)}</td><td>${d(impG)}</td><td>${d(co2G)}</td>
+        <td class="stock-val-total">${(ltsE||ltsG) ? fmtPesos(valT) : '—'}</td>
+      </tr>`;
+    });
+
+    t.val = r(t.netoE+t.impE+t.co2E+t.netoG+t.impG+t.co2G);
+    html += `</tbody><tfoot><tr>
+      <td style="text-align:left">${cfg.titulo}</td>
+      <td>${fmtLts(t.ltsE)}</td><td>${fmtPesos(r(t.netoE))}</td><td>${fmtPesos(r(t.impE))}</td><td>${fmtPesos(r(t.co2E))}</td>
+      <td>${fmtLts(t.ltsG)}</td><td>${fmtPesos(r(t.netoG))}</td><td>${fmtPesos(r(t.impG))}</td><td>${fmtPesos(r(t.co2G))}</td>
+      <td class="stock-val-total">${fmtPesos(t.val)}</td>
+    </tr></tfoot></table></div>`;
+    return { html, tot: t, filas };
+  }
+
   function renderStockMes(mk) {
     const mesesMap = window._stockMesesMap;
     const precios = window._stockPrecios;
@@ -1134,193 +1202,102 @@
 
     document.getElementById('stock-mes-select').value = mk;
 
-      // ── Render tabla: filas=sectores, columnas=productos ──
-      let html = '';
-      {
-        const mes = mesesMap[mk];
-        const filaEuro   = mes.filas.find(f => f.esEuro)   || null;
-        const filaGasoil = mes.filas.find(f => f.esGasoil) || null;
-        const p = precios[mk] || {};
+    const mes = mesesMap[mk];
+    const mesLbl = mes.filas[0]?.mesLabel || mk;
+    const filaEuro   = mes.filas.find(f => f.esEuro)   || null;
+    const filaGasoil = mes.filas.find(f => f.esGasoil) || null;
+    const p = precios[mk] || {};
 
-        // Neto ahora sale de columnas J/K (costo sobre empleados); Imp.Int y CO2 se mantienen igual
-        const netoEuro    = p.valorEuro   || 0;
-        const impEuro     = p.impEuro     || 0;
-        const co2Euro     = p.co2Euro     || 0;
-        const totalEuro   = netoEuro + impEuro + co2Euro;
+    // Separar puntos según bandera en este mes
+    const todos = PUNTOS.map((punto, i) => ({ punto, i }));
+    const esAx = ({punto}) => PUNTOS_AXION[punto] && mk >= PUNTOS_AXION[punto];
+    const ptsProv  = todos.filter(x => !esAx(x));
+    const ptsAxion = todos.filter(esAx);
 
-        const netoGasoil  = p.valorGasoil || 0;
-        const impGasoil   = p.impGasoil   || 0;
-        const co2Gasoil   = p.co2Gasoil   || 0;
-        const totalGasoil = netoGasoil + impGasoil + co2Gasoil;
+    let html = '';
 
-        html += `<div style="margin-bottom:8px;font-size:12px;color:var(--ink-soft)">
-          <b style="color:var(--ink)">${mes.filas[0]?.mesLabel || mk}</b>
-          &nbsp;·&nbsp; Euro: $${fmtN2(netoEuro)} neto + $${fmtN2(impEuro)} imp + $${fmtN2(co2Euro)} CO2 = <b>$${fmtN2(totalEuro)}/lts</b>
-          &nbsp;·&nbsp; Gasoil: $${fmtN2(netoGasoil)} neto + $${fmtN2(impGasoil)} imp + $${fmtN2(co2Gasoil)} CO2 = <b>$${fmtN2(totalGasoil)}/lts</b>
-        </div>`;
+    // ── Recuadro 1: proveedor habitual ──
+    const netoEuro = p.valorEuro || 0, impEuro = p.impEuro || 0, co2Euro = p.co2Euro || 0;
+    const netoGasoil = p.valorGasoil || 0, impGasoil = p.impGasoil || 0, co2Gasoil = p.co2Gasoil || 0;
+    html += `<div style="margin-bottom:8px;font-size:12px;color:var(--ink-soft)">
+      <b style="color:var(--ink)">${mesLbl}</b>
+      &nbsp;·&nbsp; Euro Diesel: $${fmtN2(netoEuro)} neto + $${fmtN2(impEuro)} imp + $${fmtN2(co2Euro)} CO2 = <b>$${fmtN2(netoEuro+impEuro+co2Euro)}/lts</b>
+      &nbsp;·&nbsp; Gasoil: $${fmtN2(netoGasoil)} neto + $${fmtN2(impGasoil)} imp + $${fmtN2(co2Gasoil)} CO2 = <b>$${fmtN2(netoGasoil+impGasoil+co2Gasoil)}/lts</b>
+    </div>`;
+    const tProv = tablaStock({ mk, filaEuro, filaGasoil, puntos: ptsProv,
+      prodE:'Euro Diesel', prodG:'Gasoil', colE:'#006633', colG:'#f5a800', colGtxt:'#000',
+      titulo: ptsAxion.length ? 'SUBTOTAL' : 'TOTAL' });
+    html += tProv.html;
 
-        // Línea de precios Axion (si algún punto es Axion en este mes)
-        const puntosAxMes = PUNTOS.filter(pt => PUNTOS_AXION[pt] && mk >= PUNTOS_AXION[pt]);
-        if (puntosAxMes.length) {
-          const ax = preciosPunto(puntosAxMes[0], mk);
-          html += ax.falta
-            ? `<div style="margin-bottom:8px;font-size:12px;color:#b91c1c"><b>⚠ Falta el precio Axion de este mes</b> (pestaña "Precios Axion"${AXION_GID ? '' : ' — falta configurar AXION_GID'}). ${puntosAxMes.join(', ')} queda sin valorizar.</div>`
-            : `<div style="margin-bottom:8px;font-size:12px;color:var(--ink-soft)">
-                <b style="color:#c8102e">Axion</b> (${puntosAxMes.join(', ')})
-                &nbsp;·&nbsp; Euro: $${fmtN2(ax.netoE)} neto + $${fmtN2(ax.impE)} imp + $${fmtN2(ax.co2E)} CO2 = <b>$${fmtN2(ax.netoE+ax.impE+ax.co2E)}/lts</b>
-                &nbsp;·&nbsp; Gasoil: $${fmtN2(ax.netoG)} neto + $${fmtN2(ax.impG)} imp + $${fmtN2(ax.co2G)} CO2 = <b>$${fmtN2(ax.netoG+ax.impG+ax.co2G)}/lts</b>
-              </div>`;
-        }
+    let tAx = null;
+    if (ptsAxion.length) {
+      // ── Recuadro 2: Axion ──
+      const ax = preciosPunto(ptsAxion[0].punto, mk);
+      html += `<div style="margin:22px 0 0;border:1.5px solid #c8102e;border-radius:9px;overflow:hidden">
+        <div style="background:#c8102e;color:#fff;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <b style="font-family:var(--display);font-size:13.5px;letter-spacing:.02em">AXION · ${ptsAxion.map(x => x.punto).join(', ')}</b>
+          <span style="font-size:11px;opacity:.9">desde ${PUNTOS_AXION[ptsAxion[0].punto]}</span>
+        </div>
+        <div style="padding:12px 14px 4px">`;
+      html += ax.falta
+        ? `<div style="margin-bottom:8px;font-size:12px;color:#b91c1c"><b>⚠ Falta el precio Axion de este mes</b> (pestaña "Precios Axion"${AXION_GID ? '' : ' — falta configurar AXION_GID'}). Queda sin valorizar.</div>`
+        : `<div style="margin-bottom:8px;font-size:12px;color:var(--ink-soft)">
+            Axion Quantium Diesel: $${fmtN2(ax.netoE)} neto + $${fmtN2(ax.impE)} imp + $${fmtN2(ax.co2E)} CO2 = <b>$${fmtN2(ax.netoE+ax.impE+ax.co2E)}/lts</b>
+            &nbsp;·&nbsp; Axion Diesel X10: $${fmtN2(ax.netoG)} neto + $${fmtN2(ax.impG)} imp + $${fmtN2(ax.co2G)} CO2 = <b>$${fmtN2(ax.netoG+ax.impG+ax.co2G)}/lts</b>
+          </div>`;
+      tAx = tablaStock({ mk, filaEuro, filaGasoil, puntos: ptsAxion,
+        prodE:'Axion Quantium Diesel', prodG:'Axion Diesel X10', colE:'#8f0b20', colG:'#c8102e', colGtxt:'#fff',
+        titulo: 'SUBTOTAL AXION' });
+      html += tAx.html + `</div></div>`;
 
-        // Encabezado
-        html += `<div style="overflow-x:auto"><table class="stock-tbl" style="margin-bottom:24px">
-          <thead>
-            <tr>
-              <th rowspan="2" style="text-align:left">Sector</th>
-              <th colspan="4" style="background:#006633;text-align:center">Euro Diesel</th>
-              <th colspan="4" style="background:#f5a800;color:#000;text-align:center">Gasoil</th>
-              <th rowspan="2" style="background:#b45309">Valorización Total ($)</th>
-            </tr>
-            <tr>
-              <th style="background:#007a3d">Lts</th>
-              <th style="background:#007a3d">Neto ($)</th>
-              <th style="background:#007a3d">Imp.Int ($)</th>
-              <th style="background:#007a3d">CO2 ($)</th>
-              <th style="background:#f5a800;color:#000">Lts</th>
-              <th style="background:#f5a800;color:#000">Neto ($)</th>
-              <th style="background:#f5a800;color:#000">Imp.Int ($)</th>
-              <th style="background:#f5a800;color:#000">CO2 ($)</th>
-            </tr>
-          </thead><tbody>`;
+      // ── Total general ──
+      html += `<div style="margin-top:16px;display:flex;justify-content:flex-end;gap:28px;flex-wrap:wrap;font-size:13px;padding:12px 14px;border-top:2px solid var(--ink);background:#f8fafc;border-radius:0 0 8px 8px">
+        <span>Proveedor habitual: <b style="font-family:var(--mono)">${fmtPesos(tProv.tot.val)}</b></span>
+        <span>Axion: <b style="font-family:var(--mono)">${fmtPesos(tAx.tot.val)}</b></span>
+        <span>TOTAL GENERAL: <b class="stock-val-total" style="font-family:var(--mono)">${fmtPesos(Math.round((tProv.tot.val + tAx.tot.val)*100)/100)}</b></span>
+      </div>`;
+    }
 
-        let totLtsE=0,totLtsG=0,totNetoE=0,totImpE=0,totCO2E=0,totNetoG=0,totImpG=0,totCO2G=0;
-        const r = v => Math.round(v*100)/100;
-
-        PUNTOS.forEach((punto, i) => {
-          const ltsE = filaEuro   ? (filaEuro.lts[i]   || 0) : 0;
-          const ltsG = filaGasoil ? (filaGasoil.lts[i] || 0) : 0;
-
-          // Precio según bandera del punto en este mes
-          const pp = preciosPunto(punto, mk);
-
-          // Cada multiplicación redondeada a 2 dígitos
-          const netoE = r(ltsE * pp.netoE);
-          const impE  = r(ltsE * pp.impE);
-          const co2E  = r(ltsE * pp.co2E);
-          const netoG = r(ltsG * pp.netoG);
-          const impG  = r(ltsG * pp.impG);
-          const co2G  = r(ltsG * pp.co2G);
-          const valT  = r(netoE+impE+co2E+netoG+impG+co2G);
-
-          totLtsE+=ltsE; totLtsG+=ltsG;
-          totNetoE+=netoE; totImpE+=impE; totCO2E+=co2E;
-          totNetoG+=netoG; totImpG+=impG; totCO2G+=co2G;
-
-          const d = (v) => v ? fmtPesos(v) : '—';
-          const l = (v) => v ? fmtLts(v) : '—';
-
-          html += `<tr>
-            <td style="text-align:left;font-weight:600">${punto}${pp.axion ? ' <span style="font-size:10px;font-weight:700;color:#fff;background:#c8102e;border-radius:4px;padding:1px 5px">AXION</span>' : ''}${pp.falta ? ' <span style="color:#b91c1c" title="Falta precio Axion">⚠</span>' : ''}</td>
-            <td>${l(ltsE)}</td><td>${d(netoE)}</td><td>${d(impE)}</td><td>${d(co2E)}</td>
-            <td>${l(ltsG)}</td><td>${d(netoG)}</td><td>${d(impG)}</td><td>${d(co2G)}</td>
-            <td class="stock-val-total">${(ltsE||ltsG) ? fmtPesos(valT) : '—'}</td>
-          </tr>`;
-        });
-
-        const totVal = r(totNetoE+totImpE+totCO2E+totNetoG+totImpG+totCO2G);
-
-        html += `</tbody><tfoot><tr>
-          <td style="text-align:left">TOTAL</td>
-          <td>${fmtLts(totLtsE)}</td><td>${fmtPesos(r(totNetoE))}</td><td>${fmtPesos(r(totImpE))}</td><td>${fmtPesos(r(totCO2E))}</td>
-          <td>${fmtLts(totLtsG)}</td><td>${fmtPesos(r(totNetoG))}</td><td>${fmtPesos(r(totImpG))}</td><td>${fmtPesos(r(totCO2G))}</td>
-          <td class="stock-val-total">${fmtPesos(totVal)}</td>
-        </tr></tfoot></table></div>`;
-
-        // Guardar datos para export
-        const filaEuroExp   = filaEuro;
-        const filaGasoilExp = filaGasoil;
-        window._lastStockData = {
-          mesLabel: mes.filas[0]?.mesLabel || mk,
-          mk,
-          precios: precios[mk] || {},
-          puntos: PUNTOS.map((punto, i) => ({
-            punto,
-            ltsE: filaEuroExp   ? (filaEuroExp.lts[i]   || 0) : 0,
-            ltsG: filaGasoilExp ? (filaGasoilExp.lts[i] || 0) : 0,
-          }))
-        };
-      }
-
-      document.getElementById('stock-contenido').innerHTML = html;
+    window._lastStockData = { mesLabel: mesLbl, mk, prov: tProv, axion: tAx };
+    document.getElementById('stock-contenido').innerHTML = html;
   }
-
-
 
 
   function exportarStock() {
     if(!window._lastStockData){ alert('Primero cargá el stock.'); return; }
-    const { mesLabel, mk, puntos } = window._lastStockData;
+    const { mesLabel, prov, axion } = window._lastStockData;
     const r = v => Math.round(v*100)/100;
-
-    const wb = XLSX.utils.book_new();
-    const font = { name: 'Calibri', sz: 9 };
     const numFmt = '#,##0.00';
 
-    // Headers
-    const headers = [
-      ['Sector','Euro Diesel Lts','Neto Euro ($)','Imp.Int Euro ($)','CO2 Euro ($)',
-       'Gasoil Lts','Neto Gasoil ($)','Imp.Int Gasoil ($)','CO2 Gasoil ($)','Valorización Total ($)','Bandera']
-    ];
+    const enc = (pe, pg) => ['Sector', pe+' Lts','Neto '+pe+' ($)','Imp.Int '+pe+' ($)','CO2 '+pe+' ($)',
+                                       pg+' Lts','Neto '+pg+' ($)','Imp.Int '+pg+' ($)','CO2 '+pg+' ($)','Valorización Total ($)'];
+    const fila = f => [f.punto, f.ltsE, f.netoE, f.impE, f.co2E, f.ltsG, f.netoG, f.impG, f.co2G, f.valT];
+    const tot = (lbl, t) => [lbl, t.ltsE, r(t.netoE), r(t.impE), r(t.co2E), t.ltsG, r(t.netoG), r(t.impG), r(t.co2G), t.val];
 
-    const tot = {ltsE:0,ltsG:0,netoE:0,impE:0,co2E:0,netoG:0,impG:0,co2G:0};
-    const rows = puntos.map(({punto, ltsE, ltsG}) => {
-      const pp = preciosPunto(punto, mk);
-      const netoE = r(ltsE * pp.netoE);
-      const impE  = r(ltsE * pp.impE);
-      const co2E  = r(ltsE * pp.co2E);
-      const netoG = r(ltsG * pp.netoG);
-      const impG  = r(ltsG * pp.impG);
-      const co2G  = r(ltsG * pp.co2G);
-      const valT  = r(netoE+impE+co2E+netoG+impG+co2G);
-      tot.ltsE+=ltsE; tot.ltsG+=ltsG;
-      tot.netoE+=netoE; tot.impE+=impE; tot.co2E+=co2E;
-      tot.netoG+=netoG; tot.impG+=impG; tot.co2G+=co2G;
-      const bandera = pp.axion ? (pp.falta ? 'Axion (SIN PRECIO)' : 'Axion') : '';
-      return [punto, ltsE||0, netoE, impE, co2E, ltsG||0, netoG, impG, co2G, valT, bandera];
-    });
-
-    // Total row
-    rows.push(['TOTAL', tot.ltsE, r(tot.netoE), r(tot.impE), r(tot.co2E),
-                        tot.ltsG, r(tot.netoG), r(tot.impG), r(tot.co2G),
-                        r(tot.netoE+tot.impE+tot.co2E+tot.netoG+tot.impG+tot.co2G), '']);
-
-    const ws = XLSX.utils.aoa_to_sheet([...headers, ...rows]);
-
-    // Format all cells
-    const range = XLSX.utils.decode_range(ws['!ref']);
-    for(let R=range.s.r; R<=range.e.r; R++){
-      for(let C=range.s.c; C<=range.e.c; C++){
-        const addr = XLSX.utils.encode_cell({r:R,c:C});
-        if(!ws[addr]) ws[addr] = {t:'z'};
-        if(!ws[addr].s) ws[addr].s = {};
-        ws[addr].s.font = font;
-        // Numeric cols (not first col, not header row)
-        if(R > 0 && C > 0 && typeof ws[addr].v === 'number'){
-          ws[addr].s.numFmt = numFmt;
-          ws[addr].z = numFmt;
-        }
-      }
+    const aoa = [[`Stock por Punto — ${mesLabel}`], enc('Euro Diesel','Gasoil')];
+    prov.filas.forEach(f => aoa.push(fila(f)));
+    aoa.push(tot(axion ? 'SUBTOTAL' : 'TOTAL', prov.tot));
+    if (axion) {
+      aoa.push([]);
+      aoa.push(['AXION' + (axion.filas.some(f => f.falta) ? ' (SIN PRECIO CARGADO)' : '')]);
+      aoa.push(enc('Axion Quantium Diesel','Axion Diesel X10'));
+      axion.filas.forEach(f => aoa.push(fila(f)));
+      aoa.push(tot('SUBTOTAL AXION', axion.tot));
+      aoa.push([]);
+      aoa.push(['TOTAL GENERAL','','','','','','','','', r(prov.tot.val + axion.tot.val)]);
     }
 
-    ws['!cols'] = [
-      {wch:20},{wch:12},{wch:18},{wch:18},{wch:16},
-      {wch:12},{wch:18},{wch:18},{wch:16},{wch:22},{wch:18}
-    ];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for(let R=range.s.r; R<=range.e.r; R++){
+      for(let C=1; C<=range.e.c; C++){
+        const c = ws[XLSX.utils.encode_cell({r:R,c:C})];
+        if(c && typeof c.v === 'number') c.z = numFmt;
+      }
+    }
+    ws['!cols'] = [{wch:20},{wch:12},{wch:20},{wch:20},{wch:18},{wch:12},{wch:20},{wch:20},{wch:18},{wch:22}];
 
-    // Title row above headers
-    XLSX.utils.sheet_add_aoa(ws, [[`Stock por Punto — ${mesLabel}`]], {origin:'A1'});
-    ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:rows.length+1, c:10}});
-
+    const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Stock por Punto');
     XLSX.writeFile(wb, `Stock_${mesLabel.replace(/\s+/g,'-')}.xlsx`);
   }
