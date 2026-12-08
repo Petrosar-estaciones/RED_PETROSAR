@@ -101,8 +101,8 @@
   .sum-card{ border:1px solid var(--line); border-radius:9px; padding:14px 16px; }
   .sum-card.diesel{ border-top:3px solid var(--amber); }
   .sum-card.gasoil{ border-top:3px solid var(--petrol); }
-  .sum-card.axion{ border-top:3px solid #c8102e; }
-  .sum-card.axion .sc-title{ color:#c8102e; }
+  .sum-card.axion{ border-top:3px solid #E4007C; }
+  .sum-card.axion .sc-title{ color:#E4007C; }
   .sum-card .sc-title{ font-family:var(--display); font-weight:600; font-size:13.5px; margin-bottom:10px; }
   .sc-row{ display:flex; justify-content:space-between; font-size:12.5px; padding:3px 0; }
   .sc-row .k{ color:var(--ink-soft); }
@@ -303,8 +303,8 @@
   const PRODUCTOS = [
     { n:'Euro Diesel',           cls:'diesel', color:'#2F8F4E' },
     { n:'Gasoil',                cls:'gasoil', color:'#E8720C' },
-    { n:'Axion Quantium Diesel', cls:'axion',  color:'#C8102E' },
-    { n:'Axion Diesel X10',      cls:'axion',  color:'#6E0A1E' },
+    { n:'Axion Quantium Diesel', cls:'axion',  color:'#6D6E71' },
+    { n:'Axion Diesel X10',      cls:'axion',  color:'#E0A800' },
   ];
   const NOMBRES_PROD = PRODUCTOS.map(p => p.n);
 
@@ -1233,8 +1233,8 @@
     if (ptsAxion.length) {
       // ── Recuadro 2: Axion ──
       const ax = preciosPunto(ptsAxion[0].punto, mk);
-      html += `<div style="margin:22px 0 0;border:1.5px solid #c8102e;border-radius:9px;overflow:hidden">
-        <div style="background:#c8102e;color:#fff;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      html += `<div style="margin:22px 0 0;border:1.5px solid #E4007C;border-radius:9px;overflow:hidden">
+        <div style="background:#E4007C;color:#fff;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
           <b style="font-family:var(--display);font-size:13.5px;letter-spacing:.02em">AXION · ${ptsAxion.map(x => x.punto).join(', ')}</b>
           <span style="font-size:11px;opacity:.9">desde ${PUNTOS_AXION[ptsAxion[0].punto]}</span>
         </div>
@@ -1246,7 +1246,7 @@
             &nbsp;·&nbsp; Axion Diesel X10: $${fmtN2(ax.netoG)} neto + $${fmtN2(ax.impG)} imp + $${fmtN2(ax.co2G)} CO2 = <b>$${fmtN2(ax.netoG+ax.impG+ax.co2G)}/lts</b>
           </div>`;
       tAx = tablaStock({ mk, filaEuro, filaGasoil, puntos: ptsAxion,
-        prodE:'Axion Quantium Diesel', prodG:'Axion Diesel X10', colE:'#8f0b20', colG:'#c8102e', colGtxt:'#fff',
+        prodE:'Axion Quantium Diesel', prodG:'Axion Diesel X10', colE:'#6D6E71', colG:'#FFC20E', colGtxt:'#000',
         titulo: 'SUBTOTAL AXION' });
       html += tAx.html + `</div></div>`;
 
