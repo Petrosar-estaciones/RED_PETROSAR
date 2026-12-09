@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo Interactivo Castrol & Axion Agro - PETROSAR PROD. Y SERV. S.A.</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            castrol: {
+              green: '#008641',
+              dark: '#006832',
+              light: '#e8f5ee',
+            },
+            axion: {
+              red: '#d9272e',
+              redDark: '#b81d23',
+            },
+            bronze: {
+              DEFAULT: '#a69363',
+              dark: '#8c7a4e',
+              light: '#f7f4ed',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Estilos personalizados para scroll y controles numéricos */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#f4f6f8] text-slate-800 font-sans antialiased selection:bg-castrol-green selection:text-white">
+
+  <!-- Notificación Toast Flotante -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium">
+      <span id="toast-icon" class="w-2.5 h-2.5 rounded-full bg-castrol-green"></span>
+      <span id="toast-message">Mensaje</span>
+    </div>
+  </div>
+
+  <!-- Encabezado Corporativo -->
+  <header class="bg-castrol-green text-white border-b-4 border-axion-red shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="text-xs font-bold tracking-wider uppercase text-emerald-100">
+              PETROSAR PROD. Y SERV. S.A.
+            </span>
+            <span class="bg-white text-castrol-green text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md shadow-sm">
+              Revendedores Oficiales AXION Agro &amp; Castrol
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+            Catálogo Interactivo de Productos y Solicitud de Cotización
+          </h1>
+          <p class="text-xs sm:text-sm text-emerald-50 mt-0.5">
+            Seleccione los productos y cantidades deseadas para recibir su cotización personalizada • Comodoro Rivadavia, Chubut
+          </p>
+        </div>
+
+        <!-- Botón Móvil / Acceso Rápido al Resumen -->
+        <div class="flex items-center gap-2 self-start md:self-center">
+          <a href="#panel-solicitud" class="inline-flex items-center gap-2 bg-slate-900/90 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl border border-white/15 transition shadow-sm">
+            <svg class="w-4 h-4 text-bronze" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+            <span>Mi Solicitud</span>
+            <span id="header-badge" class="bg-axion-red text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- COLUMNA IZQUIERDA: Buscador, Filtros y Listado de Productos (8 columnas en desktop) -->
+      <div class="lg:col-span-8 space-y-5">
+
+        <!-- Barra de Búsqueda y Filtro de Presentación -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <!-- Input de búsqueda -->
+            <div class="sm:col-span-7 relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                </svg>
+              </div>
+              <input
+                type="text"
+                id="search-input"
+                placeholder="Buscar por producto, viscosidad (15W-40, AWS 46, Blue 32) o código..."
+                class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-castrol-green focus:bg-white transition"
+              >
+              <button id="clear-search" type="button" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" title="Limpiar búsqueda">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Filtro por Presentación -->
+            <div class="sm:col-span-5">
+              <select id="packaging-filter" class="w-full py-2.5 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-castrol-green focus:bg-white transition">
+                <option value="ALL">Todas las presentaciones</option>
+                <option value="BALDE">Balde / Envase menor (4L - 20L / 18kg)</option>
+                <option value="TAMBOR">Tambor (180kg / 205L / 208L)</option>
+                <option value="MINIBULK">Mini-Bulk / Contenedor IBC (950L / 1000L)</option>
+                <option value="FRASCO">Frasco Análisis Labcheck</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Pestañas Horizontales de Categorías -->
+          <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1 pb-0.5">
+            <!-- Generado dinámicamente por JS -->
+          </div>
+        </div>
+
+        <!-- Contador de resultados y acceso rápido -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+          <span id="results-count">Mostrando todos los productos del catálogo</span>
+          <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium">
+            <span class="w-2 h-2 rounded-full bg-castrol-green"></span>
+            Catálogo sin precios • Cotización personalizada según volumen
+          </span>
+        </div>
+
+        <!-- Contenedor de Categorías y Tarjetas de Productos -->
+        <div id="catalog-container" class="space-y-6">
+          <!-- Renderizado dinámicamente por JS -->
+        </div>
+
+      </div>
+
+      <!-- COLUMNA DERECHA: Resumen de Solicitud y Formulario de Envío (4 columnas en desktop) -->
+      <aside id="panel-solicitud" class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <!-- Cabecera del Panel -->
+          <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-bronze block">
+                Pedido de Cotización
+              </span>
+              <h2 class="text-base font-bold">Resumen de Solicitud</h2>
+            </div>
+            <button id="btn-clear-cart" type="button" class="hidden text-xs text-slate-300 hover:text-white underline transition">
+              Vaciar lista
+            </button>
+          </div>
+
+          <!-- Lista de Ítems Seleccionados -->
+          <div class="p-5 border-b border-slate-100">
+            <div id="cart-items-container" class="max-h-64 overflow-y-auto space-y-2.5 pr-1">
+              <!-- Estado vacío por defecto -->
+              <div id="empty-cart-state" class="text-center py-6 px-3 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                <svg class="w-8 h-8 text-slate-400 mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                </svg>
+                <p class="text-xs font-semibold text-slate-600">Aún no seleccionaste productos</p>
+                <p class="text-[11px] text-slate-400 mt-1">Usa los botones <strong class="text-slate-600">+</strong> en el catálogo para agregar envases a tu solicitud.</p>
+              </div>
+            </div>
+
+            <!-- Totales Estimados (Sin precios, solo unidades y volumen) -->
+            <div id="cart-totals" class="hidden mt-4 pt-3 border-t border-slate-200 space-y-1.5 text-xs">
+              <div class="flex justify-between text-slate-600">
+                <span>Líneas seleccionadas:</span>
+                <strong id="total-lines" class="text-slate-900">0</strong>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Total de envases / unidades:</span>
+                <strong id="total-units" class="text-slate-900">0</strong>
+              </div>
+              <div id="row-total-liters" class="hidden flex justify-between text-castrol-green font-semibold">
+                <span>Volumen líquido estimado:</span>
+                <span id="total-liters">0 L</span>
+              </div>
+              <div id="row-total-kg" class="hidden flex justify-between text-bronze-dark font-semibold">
+                <span>Peso grasas estimado:</span>
+                <span id="total-kg">0 Kg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Datos del Cliente -->
+          <div class="p-5 space-y-3 bg-slate-50/60">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Datos para enviar su cotización
+            </h3>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Empresa / Razón Social *</label>
+              <input type="text" id="client-company" placeholder="Ej. Transportes del Sur S.A." class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-castrol-green">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre y Apellido *</label>
+                <input type="text" id="client-name" placeholder="Ej. Juan Pérez" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-castrol-green">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono / WhatsApp *</label>
+                <input type="tel" id="client-phone" placeholder="Ej. 297-4000000" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-castrol-green">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+              <input type="email" id="client-email" placeholder="nombre@empresa.com" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-castrol-green">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Modalidad de entrega</label>
+              <select id="client-delivery" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-castrol-green">
+                <option value="Retiro en base Comodoro Rivadavia">Retiro en base Comodoro Rivadavia</option>
+                <option value="Entrega a coordinar en destino">Entrega a coordinar en destino</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Observaciones (opcional)</label>
+              <textarea id="client-notes" rows="2" placeholder="Ej. Necesito ficha técnica o entrega urgente..." class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-castrol-green"></textarea>
+            </div>
+
+            <!-- Botones de Acción Directa a Brenda Quintana -->
+            <div class="pt-2 space-y-2.5">
+              <button id="btn-send-whatsapp" type="button" class="w-full bg-castrol-green hover:bg-castrol-dark text-white font-bold text-sm py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+                </svg>
+                <span>Enviar Solicitud por WhatsApp</span>
+              </button>
+
+              <button id="btn-send-email" type="button" class="w-full bg-axion-red hover:bg-axion-redDark text-white font-bold text-sm py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+                <span>Enviar por Correo (brenda@psgrupo.net)</span>
+              </button>
+
+              <button id="btn-copy-order" type="button" class="w-full bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                <span>Copiar detalle del pedido (para Webmail)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta de Contacto Directo Brenda Quintana -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm text-xs text-slate-600 space-y-1">
+          <p class="font-bold text-slate-800 text-sm">Asesoramiento Comercial Directo</p>
+          <p><strong class="text-slate-700">Brenda Quintana</strong> • PETROSAR PROD. Y SERV. S.A.</p>
+          <p>WhatsApp: <a href="https://wa.me/5492974172042" target="_blank" class="text-castrol-green font-semibold hover:underline">297-4172042</a></p>
+          <p>Email: <a href="mailto:brenda@psgrupo.net" class="text-castrol-green font-semibold hover:underline">brenda@psgrupo.net</a></p>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Pie de página institucional -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p><strong>PETROSAR PROD. Y SERV. S.A.</strong> • Revendedores Oficiales AXION Agro &amp; Castrol • Comodoro Rivadavia, Chubut</p>
+      <p>Cotizaciones sujetas a disponibilidad y volumen solicitado.</p>
+    </div>
+  </footer>
+
+  <!-- Lógica de la Aplicación -->
+  <script>
+    // =========================================================================
+    // BASE DE DATOS DEL CATÁLOGO OFICIAL (SIN PRECIOS)
+    // =========================================================================
+    const CATALOG_DATA = [
+      // 1. LUBRICANTES AUTOMOTRICES
+      { code: "810300000422", category: "Lubricantes Automotrices", name: "EDGE 5W-30 LL 208.2L/55USG", packaging: "Tambor 208.2 L (55 USG)", pkgType: "TAMBOR", capacity: 208.2, unit: "L" },
+      { code: "810300000434", category: "Lubricantes Automotrices", name: "EDGE TURBO DIESEL 5W-40 208.2L/55USG", packaging: "Tambor 208.2 L (55 USG)", pkgType: "TAMBOR", capacity: 208.2, unit: "L" },
+      { code: "810300000523", category: "Lubricantes Automotrices", name: "ACTEVO ESSENTIAL 2T - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000575", category: "Lubricantes Automotrices", name: "MAGNATEC STOP-START 5W30 A5 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000756", category: "Lubricantes Automotrices", name: "MAGNATEC STOP-START 5W30 C3 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001327", category: "Lubricantes Automotrices", name: "EDGE 5W-40 A3/B4 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000963", category: "Lubricantes Automotrices", name: "TRANSMAX DEX/MERC - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000962", category: "Lubricantes Automotrices", name: "TRANSMAX DEX/MERC - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+
+      // 2. LUBRICANTES CVO (FLOTA PESADA Y AGRO)
+      { code: "810300000699", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MONOGRADE 40 CF/CF-2/SF - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000701", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MONOGRADE 40 CF/CF-2/SF - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000704", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MULTI CH-4 15W-40 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000706", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MULTI CH-4 15W-40 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001036", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MULTI CH-4 15W-40 - MINI D 950L", packaging: "Contenedor IBC 950 L", pkgType: "MINIBULK", capacity: 950, unit: "L" },
+      { code: "810300001070", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MULTI CI-4/E7 15W-40 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001071", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MULTI CI-4/E7 15W-40 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001133", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MULTI CI-4/E7 15W-40 - MINI D 950L", packaging: "Contenedor IBC 950 L", pkgType: "MINIBULK", capacity: 950, unit: "L" },
+      { code: "810300001145", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MULTI 15W-40 CK-4 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001144", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB MULTI 15W-40 CK-4 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000709", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB TURBOMAX CI-4/SL/E7 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000711", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB TURBOMAX CI-4/SL/E7 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001037", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB TURBOMAX CI-4/SL/E7 - MINI D 950L", packaging: "Contenedor IBC 950 L", pkgType: "MINIBULK", capacity: 950, unit: "L" },
+      { code: "810300000714", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB VISCUS 25W-60 CF-4/SF - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000716", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB VISCUS 25W-60 CF-4/SF - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001254", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "CRB VISCUS 25W-60 CF-4/SF - MINI D 950L", packaging: "Contenedor IBC 950 L", pkgType: "MINIBULK", capacity: 950, unit: "L" },
+      { code: "810300000761", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "MANUAL EP 80W - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000763", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "MANUAL EP 80W - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001171", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANS C 10W - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000580", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANS C 10W - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001172", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANS C 30 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000583", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANS C 30 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001173", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANS C 50 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000586", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANS C 50 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000484", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX ATF Z 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000507", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE 80W-90 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000510", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE 80W-90 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000512", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE 85W-140 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000514", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE 85W-140 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000503", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE EPX 85W90 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000505", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE EPX 85W90 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001249", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE LD 80W-90 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001250", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE LD 80W-90 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000474", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE LL 75W-140, 20L", packaging: "Balde 18.9 L (5 USG)", pkgType: "BALDE", capacity: 18.9, unit: "L" },
+      { code: "810300000473", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX AXLE LONG LIFE 75W-140 208L", packaging: "Tambor 208.2 L (55 USG)", pkgType: "TAMBOR", capacity: 208.2, unit: "L" },
+      { code: "810300000587", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX LTD SLIP Z 85W-90 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000589", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX LTD SLIP Z 85W-90 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001235", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX MANUAL Z LONG LIFE 75W-80 208L", packaging: "Tambor 208 L", pkgType: "TAMBOR", capacity: 208, unit: "L" },
+      { code: "810300001234", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX MANUAL Z LONG LIFE 75W-80, 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000478", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX UNIVERSAL LL 75W-90 20L", packaging: "Balde 18.9 L (5 USG)", pkgType: "BALDE", capacity: 18.9, unit: "L" },
+      { code: "810300000477", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSMAX UNIVERSAL LL 75W-90 208L", packaging: "Tambor 208.2 L (55 USG)", pkgType: "TAMBOR", capacity: 208.2, unit: "L" },
+      { code: "810300001178", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSYND 668 18.9L/5USG", packaging: "Balde 18.9 L (5 USG)", pkgType: "BALDE", capacity: 18.9, unit: "L" },
+      { code: "810300001179", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "TRANSYND 668 208.2L/55USG", packaging: "Tambor 208.2 L (55 USG)", pkgType: "TAMBOR", capacity: 208.2, unit: "L" },
+      { code: "810300000590", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "UTF - UNIV. TRACTOR FLUID - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000593", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "UTF - UNIV. TRACTOR FLUID - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001140", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "UTF - UNIV. TRACTOR FLUID - MINI D 950L", packaging: "Contenedor IBC 950 L", pkgType: "MINIBULK", capacity: 950, unit: "L" },
+      { code: "810300001422", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "VECTON LONG DRAIN 5W-30 E6/E9 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000595", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "VECTON LONG DRAIN 10W40 E7 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000597", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "VECTON LONG DRAIN 10W40 E7 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001141", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "VECTON LD 10W-40 E6/E9 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001142", category: "Lubricantes CVO (Flota Pesada y Agro)", name: "VECTON LD 10W-40 E6/E9 208L", packaging: "Tambor 208 L", pkgType: "TAMBOR", capacity: 208, unit: "L" },
+
+      // 3. ACEITE PARA REDUCTORES
+      { code: "810300000795", category: "Aceite para Reductores", name: "ALPHA SP 100 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000794", category: "Aceite para Reductores", name: "ALPHA SP 100 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000690", category: "Aceite para Reductores", name: "ALPHA SP 150 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000693", category: "Aceite para Reductores", name: "ALPHA SP 150 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000694", category: "Aceite para Reductores", name: "ALPHA SP 220 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000488", category: "Aceite para Reductores", name: "ALPHA SP 220 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000489", category: "Aceite para Reductores", name: "ALPHA SP 320 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000491", category: "Aceite para Reductores", name: "ALPHA SP 320 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000492", category: "Aceite para Reductores", name: "ALPHA SP 460 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000495", category: "Aceite para Reductores", name: "ALPHA SP 460 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000497", category: "Aceite para Reductores", name: "ALPHA SP 68 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+
+      // 4. SISTEMAS HIDRÁULICOS
+      { code: "810300000734", category: "Sistemas Hidráulicos", name: "HYSPIN AWS 32 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000736", category: "Sistemas Hidráulicos", name: "HYSPIN AWS 32 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000737", category: "Sistemas Hidráulicos", name: "HYSPIN AWS 46 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000739", category: "Sistemas Hidráulicos", name: "HYSPIN AWS 46 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000740", category: "Sistemas Hidráulicos", name: "HYSPIN AWS 68 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000742", category: "Sistemas Hidráulicos", name: "HYSPIN AWS 68 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000537", category: "Sistemas Hidráulicos", name: "HYSPIN HLP-Z 32 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000539", category: "Sistemas Hidráulicos", name: "HYSPIN HLP-Z 32 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000540", category: "Sistemas Hidráulicos", name: "HYSPIN HLP-Z 46 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000542", category: "Sistemas Hidráulicos", name: "HYSPIN HLP-Z 46 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001035", category: "Sistemas Hidráulicos", name: "HYSPIN HLP-Z 46 - MINI D 950L", packaging: "Contenedor IBC 950 L", pkgType: "MINIBULK", capacity: 950, unit: "L" },
+      { code: "810300000543", category: "Sistemas Hidráulicos", name: "HYSPIN HLP-Z 68 - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000546", category: "Sistemas Hidráulicos", name: "HYSPIN HLP-Z 68 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001034", category: "Sistemas Hidráulicos", name: "HYSPIN HLP-Z 68 - MINI D 950L", packaging: "Contenedor IBC 950 L", pkgType: "MINIBULK", capacity: 950, unit: "L" },
+      { code: "810300000748", category: "Sistemas Hidráulicos", name: "HYSPIN HVI 68 - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+
+      // 5. GRASAS
+      { code: "810600000115", category: "Grasas", name: "CONTRACTOR SPECIAL 1 181.4KG/400LB", packaging: "Tambor 181.4 Kg (400 lb)", pkgType: "TAMBOR", capacity: 181.4, unit: "Kg" },
+      { code: "810600000116", category: "Grasas", name: "CONTRACTOR SPECIAL 2 15.9KG/35LB", packaging: "Balde 15.9 Kg (35 lb)", pkgType: "BALDE", capacity: 15.9, unit: "Kg" },
+      { code: "810600000135", category: "Grasas", name: "TRIBOL GR 100-0 PD 15.9KG/35LB", packaging: "Balde 15.9 Kg (35 lb)", pkgType: "BALDE", capacity: 15.9, unit: "Kg" },
+      { code: "810600000136", category: "Grasas", name: "TRIBOL GR 100-00 PD 15.9KG/35LB", packaging: "Balde 15.9 Kg (35 lb)", pkgType: "BALDE", capacity: 15.9, unit: "Kg" },
+      { code: "810600000137", category: "Grasas", name: "TRIBOL GR 100-1 PD 15.9KG/35LB", packaging: "Balde 15.9 Kg (35 lb)", pkgType: "BALDE", capacity: 15.9, unit: "Kg" },
+      { code: "810600000138", category: "Grasas", name: "TRIBOL GR 100-2 PD 15.9KG/35LB", packaging: "Balde 15.9 Kg (35 lb)", pkgType: "BALDE", capacity: 15.9, unit: "Kg" },
+      { code: "810300000839", category: "Grasas", name: "TRIBOL GR 100-2 PD, 400LB", packaging: "Tambor 181.4 Kg (400 lb)", pkgType: "TAMBOR", capacity: 181.4, unit: "Kg" },
+      { code: "810600000140", category: "Grasas", name: "TRIBOL GR 400-2 PD 16.8KG/37LB", packaging: "Balde 16.8 Kg (37 lb)", pkgType: "BALDE", capacity: 16.8, unit: "Kg" },
+      { code: "810600000120", category: "Grasas", name: "MOLUB-ALLOY 860/220-2 ES 16.8KG/37LB", packaging: "Balde 16.8 Kg (37 lb)", pkgType: "BALDE", capacity: 16.8, unit: "Kg" },
+      { code: "810600000133", category: "Grasas", name: "PYROPLEX RED EP 2 15.9KG/35LB", packaging: "Balde 15.9 Kg (35 lb)", pkgType: "BALDE", capacity: 15.9, unit: "Kg" },
+      { code: "810600000132", category: "Grasas", name: "PYROPLEX RED EP 2 181.4KG/400LB", packaging: "Tambor 181.4 Kg (400 lb)", pkgType: "TAMBOR", capacity: 181.4, unit: "Kg" },
+      { code: "810600000212", category: "Grasas", name: "SPHEEROL AP 2 - 4KG", packaging: "Pote / Balde 4 Kg", pkgType: "BALDE", capacity: 4, unit: "Kg" },
+      { code: "810600000199", category: "Grasas", name: "SPHEEROL AP 2 - BALDE 18KG", packaging: "Balde 18 Kg", pkgType: "BALDE", capacity: 18, unit: "Kg" },
+      { code: "810600000198", category: "Grasas", name: "SPHEEROL AP 2 - TAMBOR 180KG", packaging: "Tambor 180 Kg", pkgType: "TAMBOR", capacity: 180, unit: "Kg" },
+      { code: "810600000195", category: "Grasas", name: "SPHEEROL EPL 1 - BALDE 18KG", packaging: "Balde 18 Kg", pkgType: "BALDE", capacity: 18, unit: "Kg" },
+      { code: "810600000194", category: "Grasas", name: "SPHEEROL EPL 1 - TAMBOR 180KG", packaging: "Tambor 180 Kg", pkgType: "TAMBOR", capacity: 180, unit: "Kg" },
+      { code: "810600000197", category: "Grasas", name: "SPHEEROL EPL 2 - BALDE 18KG", packaging: "Balde 18 Kg", pkgType: "BALDE", capacity: 18, unit: "Kg" },
+      { code: "810600000196", category: "Grasas", name: "SPHEEROL EPL 2 - TAMBOR 180KG", packaging: "Tambor 180 Kg", pkgType: "TAMBOR", capacity: 180, unit: "Kg" },
+
+      // 6. UREA
+      { code: "810300000369", category: "Urea (DEF)", name: "AXION ENERGY BLUE 32 BIDON 10 L", packaging: "Bidón 10 L", pkgType: "BALDE", capacity: 10, unit: "L" },
+      { code: "810300000370", category: "Urea (DEF)", name: "AXION ENERGY BLUE 32 TAMBOR 208 L", packaging: "Tambor 208 L", pkgType: "TAMBOR", capacity: 208, unit: "L" },
+      { code: "810300000371", category: "Urea (DEF)", name: "AXION ENERGY BLUE 32 IBC 1000 L", packaging: "Contenedor IBC 1000 L", pkgType: "MINIBULK", capacity: 1000, unit: "L" },
+
+      // 7. CADENAS Y COMPRESORES
+      { code: "810300001469", category: "Cadenas y Compresores", name: "CHAINSAW OIL - BMB 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001468", category: "Cadenas y Compresores", name: "CHAINSAW OIL - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300000298", category: "Cadenas y Compresores", name: "AIRCOL LPT 68 208L", packaging: "Tambor 208 L", pkgType: "TAMBOR", capacity: 208, unit: "L" },
+
+      // 8. REFRIGERANTES
+      { code: "810300001387", category: "Refrigerantes", name: "XENTURY HD ORG-50% NARA - BALDE 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001386", category: "Refrigerantes", name: "XENTURY HD ORG-50% NARA - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001385", category: "Refrigerantes", name: "XENTURY HD ORG-50% NARA - MINI 1000L", packaging: "Contenedor IBC 1000 L", pkgType: "MINIBULK", capacity: 1000, unit: "L" },
+      { code: "810300000286", category: "Refrigerantes", name: "PEAK - FINAL CHARGE 100% BALDE 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300000285", category: "Refrigerantes", name: "PEAK - FINAL CHARGE 100% TAMBOR 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001368", category: "Refrigerantes", name: "XENTURY HD INORG 50% ROSA - BALDE 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001367", category: "Refrigerantes", name: "XENTURY HD INORG 50% ROSA - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001366", category: "Refrigerantes", name: "XENTURY HD INORG 50% ROSA - MINI 1000L", packaging: "Contenedor IBC 1000 L", pkgType: "MINIBULK", capacity: 1000, unit: "L" },
+      { code: "810300000284", category: "Refrigerantes", name: "PEAK - FLEET CHARGE 100% BALDE 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001364", category: "Refrigerantes", name: "XENTURY HD INORG 100% ROSA - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001373", category: "Refrigerantes", name: "XENTURY HD HYBRID 50% ROJO - BALDE 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001372", category: "Refrigerantes", name: "XENTURY HD HYBRID 50% ROJO - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+      { code: "810300001371", category: "Refrigerantes", name: "XENTURY HD HYBRID 50% ROJO - MINI 1000L", packaging: "Contenedor IBC 1000 L", pkgType: "MINIBULK", capacity: 1000, unit: "L" },
+      { code: "810300001370", category: "Refrigerantes", name: "XENTURY HD HYBRID 100% ROJO - BALDE 20L", packaging: "Balde 20 L", pkgType: "BALDE", capacity: 20, unit: "L" },
+      { code: "810300001369", category: "Refrigerantes", name: "XENTURY HD HYBRID 100% ROJO - TB 205L", packaging: "Tambor 205 L", pkgType: "TAMBOR", capacity: 205, unit: "L" },
+
+      // 9. SERVICIO DE ANÁLISIS DE ACEITE USADO
+      { code: "951200000395", category: "Servicio de Análisis de Aceite Usado", name: "FRASCO LABCHECK - PREMIUM", packaging: "Frasco (1 Ud)", pkgType: "FRASCO", capacity: 1, unit: "Ud" },
+      { code: "951200000396", category: "Servicio de Análisis de Aceite Usado", name: "FRASCO LABCHECK - STANDARD", packaging: "Frasco (1 Ud)", pkgType: "FRASCO", capacity: 1, unit: "Ud" },
+      { code: "951200000416", category: "Servicio de Análisis de Aceite Usado", name: "FRASCO LABCHECK - PAG PREMIUM", packaging: "Frasco (1 Ud)", pkgType: "FRASCO", capacity: 1, unit: "Ud" },
+      { code: "951200000417", category: "Servicio de Análisis de Aceite Usado", name: "FRASCO LABCHECK - PAG STANDARD", packaging: "Frasco (1 Ud)", pkgType: "FRASCO", capacity: 1, unit: "Ud" }
+    ];
+
+    // Estado de la aplicación
+    let state = {
+      search: "",
+      category: "ALL",
+      pkgType: "ALL",
+      cart: {} // { code: quantity }
+    };
+
+    // Referencias DOM
+    const searchInput = document.getElementById("search-input");
+    const clearSearchBtn = document.getElementById("clear-search");
+    const packagingFilter = document.getElementById("packaging-filter");
+    const categoryTabsContainer = document.getElementById("category-tabs");
+    const catalogContainer = document.getElementById("catalog-container");
+    const resultsCount = document.getElementById("results-count");
+    const cartItemsContainer = document.getElementById("cart-items-container");
+    const emptyCartState = document.getElementById("empty-cart-state");
+    const cartTotals = document.getElementById("cart-totals");
+    const headerBadge = document.getElementById("header-badge");
+    const btnClearCart = document.getElementById("btn-clear-cart");
+
+    // Obtener categorías únicas en orden oficial
+    const CATEGORIES = ["ALL", ...new Set(CATALOG_DATA.map(item => item.category))];
+
+    // Mostrar notificación Toast
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toast-message");
+      const toastIcon = document.getElementById("toast-icon");
+
+      toastMsg.textContent = message;
+      toastIcon.className = `w-2.5 h-2.5 rounded-full ${isError ? "bg-axion-red" : "bg-castrol-green"}`;
+
+      toast.classList.remove("hidden");
+      setTimeout(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      }, 10);
+
+      clearTimeout(window.toastTimeout);
+      window.toastTimeout = setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.classList.add("hidden"), 300);
+      }, 3200);
+    }
+
+    // Normalizar texto para búsqueda sin acentos
+    function normalizeText(str) {
+      return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    // Renderizar pestañas de categorías
+    function renderCategoryTabs() {
+      categoryTabsContainer.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const isActive = state.category === cat;
+        const label = cat === "ALL" ? "Todas las líneas" : cat;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = label;
+        btn.className = isActive
+          ? "whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-bold bg-castrol-green text-white shadow-sm transition"
+          : "whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition";
+        btn.addEventListener("click", () => {
+          state.category = cat;
+          renderCategoryTabs();
+          renderCatalog();
+        });
+        categoryTabsContainer.appendChild(btn);
+      });
+    }
+
+    // Obtener badge de color según presentación
+    function getPkgBadgeStyle(pkgType) {
+      switch (pkgType) {
+        case "BALDE":
+          return "bg-bronze-light text-bronze-dark border-bronze/30";
+        case "TAMBOR":
+          return "bg-amber-50 text-amber-800 border-amber-200";
+        case "MINIBULK":
+          return "bg-castrol-light text-castrol-dark border-castrol-green/30";
+        default:
+          return "bg-slate-100 text-slate-700 border-slate-200";
+      }
+    }
+
+    // Actualizar cantidad en carrito
+    function setQuantity(code, newQty) {
+      const parsed = parseInt(newQty, 10);
+      if (isNaN(parsed) || parsed <= 0) {
+        delete state.cart[code];
+      } else {
+        state.cart[code] = Math.min(parsed, 9999);
+      }
+      // Sincronizar input del catálogo si está visible
+      const inputEl = document.getElementById(`qty-input-${code}`);
+      if (inputEl) {
+        inputEl.value = state.cart[code] || 0;
+        const cardEl = document.getElementById(`card-${code}`);
+        if (cardEl) {
+          if (state.cart[code] > 0) {
+            cardEl.classList.add("border-castrol-green", "bg-castrol-light/20");
+            cardEl.classList.remove("border-slate-200", "bg-white");
+          } else {
+            cardEl.classList.remove("border-castrol-green", "bg-castrol-light/20");
+            cardEl.classList.add("border-slate-200", "bg-white");
+          }
+        }
+      }
+      renderCart();
+    }
+
+    // Renderizar catálogo filtrado y agrupado por categoría
+    function renderCatalog() {
+      const searchNorm = normalizeText(state.search.trim());
+
+      const filtered = CATALOG_DATA.filter(item => {
+        const matchesCat = state.category === "ALL" || item.category === state.category;
+        const matchesPkg = state.pkgType === "ALL" || item.pkgType === state.pkgType;
+        const haystack = normalizeText(`${item.code} ${item.name} ${item.category} ${item.packaging}`);
+        const matchesSearch = !searchNorm || haystack.includes(searchNorm);
+        return matchesCat && matchesPkg && matchesSearch;
+      });
+
+      resultsCount.textContent = filtered.length === CATALOG_DATA.length
+        ? `Mostrando los ${CATALOG_DATA.length} productos oficiales disponibles`
+        : `Mostrando ${filtered.length} de ${CATALOG_DATA.length} productos`;
+
+      if (filtered.length === 0) {
+        catalogContainer.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-bold text-slate-700">No se encontraron productos con ese filtro</p>
+            <p class="text-xs text-slate-500 mt-1">Intenta borrar el texto de búsqueda o cambiar la presentación seleccionada.</p>
+            <button type="button" onclick="resetFilters()" class="mt-4 inline-flex items-center px-4 py-2 bg-castrol-green text-white text-xs font-bold rounded-xl hover:bg-castrol-dark transition">
+              Ver todo el catálogo
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // Agrupar resultados por categoría manteniendo el orden oficial
+      const grouped = {};
+      filtered.forEach(item => {
+        if (!grouped[item.category]) grouped[item.category] = [];
+        grouped[item.category].push(item);
+      });
+
+      let html = "";
+      Object.keys(grouped).forEach((categoryName, idx) => {
+        const items = grouped[categoryName];
+        html += `
+          <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="bg-slate-50 border-b border-slate-200 px-4 sm:px-5 py-3 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-1.5 h-5 rounded-full bg-castrol-green"></span>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-800">${categoryName}</h2>
+              </div>
+              <span class="text-xs font-semibold text-slate-500 bg-white px-2.5 py-0.5 rounded-full border border-slate-200">
+                ${items.length} ${items.length === 1 ? "opción" : "opciones"}
+              </span>
+            </div>
+
+            <div class="divide-y divide-slate-100">
+              ${items.map(item => {
+                const qty = state.cart[item.code] || 0;
+                const isSelected = qty > 0;
+                const badgeClass = getPkgBadgeStyle(item.pkgType);
+
+                return `
+                  <div id="card-${item.code}" class="p-3.5 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${isSelected ? "border-l-4 border-l-castrol-green bg-castrol-light/25" : "bg-white hover:bg-slate-50/80"}">
+                    <div class="space-y-1 min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-mono font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                          Cód. ${item.code}
+                        </span>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-md border ${badgeClass}">
+                          ${item.packaging}
+                        </span>
+                      </div>
+                      <p class="text-sm font-bold text-slate-900 leading-snug">
+                        ${item.name}
+                      </p>
+                    </div>
+
+                    <!-- Selector de Cantidad -->
+                    <div class="flex items-center justify-between sm:justify-end gap-3 pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                      <span class="text-[11px] font-medium text-slate-400 sm:hidden">Cantidad de envases:</span>
+                      <div class="inline-flex items-center bg-white border border-slate-300 rounded-xl shadow-xs overflow-hidden">
+                        <button
+                          type="button"
+                          aria-label="Restar cantidad"
+                          onclick="setQuantity('${item.code}', (state.cart['${item.code}'] || 0) - 1)"
+                          class="w-9 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 font-bold text-base transition"
+                        >−</button>
+                        <input
+                          id="qty-input-${item.code}"
+                          type="number"
+                          min="0"
+                          max="9999"
+                          value="${qty}"
+                          aria-label="Cantidad para ${item.name}"
+                          onchange="setQuantity('${item.code}', this.value)"
+                          onfocus="this.select()"
+                          class="w-12 h-9 text-center text-sm font-extrabold text-slate-900 border-x border-slate-200 focus:outline-none focus:bg-emerald-50"
+                        >
+                        <button
+                          type="button"
+                          aria-label="Sumar cantidad"
+                          onclick="setQuantity('${item.code}', (state.cart['${item.code}'] || 0) + 1)"
+                          class="w-9 h-9 flex items-center justify-center text-castrol-green hover:bg-castrol-light active:bg-emerald-100 font-bold text-base transition"
+                        >+</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </section>
+        `;
+      });
+
+      catalogContainer.innerHTML = html;
+    }
+
+    // Renderizar resumen lateral (carrito de cotización)
+    function renderCart() {
+      const codes = Object.keys(state.cart);
+      const totalLines = codes.length;
+      let totalUnits = 0;
+      let totalLiters = 0;
+      let totalKg = 0;
+
+      headerBadge.textContent = totalLines;
+
+      if (totalLines === 0) {
+        cartItemsContainer.innerHTML = "";
+        cartItemsContainer.appendChild(emptyCartState);
+        emptyCartState.classList.remove("hidden");
+        cartTotals.classList.add("hidden");
+        btnClearCart.classList.add("hidden");
+        return;
+      }
+
+      emptyCartState.classList.add("hidden");
+      cartTotals.classList.remove("hidden");
+      btnClearCart.classList.remove("hidden");
+
+      let itemsHtml = "";
+      codes.forEach(code => {
+        const item = CATALOG_DATA.find(p => p.code === code);
+        const qty = state.cart[code];
+        if (!item) return;
+
+        totalUnits += qty;
+        if (item.unit === "L") totalLiters += item.capacity * qty;
+        if (item.unit === "Kg") totalKg += item.capacity * qty;
+
+        itemsHtml += `
+          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-slate-800 leading-tight truncate" title="${item.name}">${item.name}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Cód. ${item.code} • ${item.packaging}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="bg-castrol-green text-white text-xs font-extrabold px-2 py-0.5 rounded-lg">
+                ${qty}x
+              </span>
+              <button
+                type="button"
+                onclick="setQuantity('${item.code}', 0)"
+                title="Quitar producto"
+                class="text-slate-400 hover:text-axion-red p-1 transition"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      cartItemsContainer.innerHTML = itemsHtml;
+
+      document.getElementById("total-lines").textContent = totalLines;
+      document.getElementById("total-units").textContent = `${totalUnits} ${totalUnits === 1 ? "envase" : "envases"}`;
+
+      const rowLiters = document.getElementById("row-total-liters");
+      if (totalLiters > 0) {
+        rowLiters.classList.remove("hidden");
+        document.getElementById("total-liters").textContent = `${totalLiters.toLocaleString("es-AR", { maximumFractionDigits: 1 })} L`;
+      } else {
+        rowLiters.classList.add("hidden");
+      }
+
+      const rowKg = document.getElementById("row-total-kg");
+      if (totalKg > 0) {
+        rowKg.classList.remove("hidden");
+        document.getElementById("total-kg").textContent = `${totalKg.toLocaleString("es-AR", { maximumFractionDigits: 1 })} Kg`;
+      } else {
+        rowKg.classList.add("hidden");
+      }
+    }
+
+    // Validar y construir el texto estructurado del pedido
+    function buildOrderMessage() {
+      const codes = Object.keys(state.cart);
+      if (codes.length === 0) {
+        showToast("Selecciona al menos un producto del catálogo antes de enviar.", true);
+        return null;
+      }
+
+      const company = document.getElementById("client-company").value.trim();
+      const name = document.getElementById("client-name").value.trim();
+      const phone = document.getElementById("client-phone").value.trim();
+      const email = document.getElementById("client-email").value.trim();
+      const delivery = document.getElementById("client-delivery").value;
+      const notes = document.getElementById("client-notes").value.trim();
+
+      if (!company || !name || !phone) {
+        showToast("Por favor completa Empresa, Nombre y Teléfono para cotizarte.", true);
+        if (!company) document.getElementById("client-company").focus();
+        else if (!name) document.getElementById("client-name").focus();
+        else document.getElementById("client-phone").focus();
+        return null;
+      }
+
+      let totalUnits = 0;
+      let totalLiters = 0;
+      let totalKg = 0;
+
+      const linesText = codes.map((code, i) => {
+        const item = CATALOG_DATA.find(p => p.code === code);
+        const qty = state.cart[code];
+        totalUnits += qty;
+        if (item.unit === "L") totalLiters += item.capacity * qty;
+        if (item.unit === "Kg") totalKg += item.capacity * qty;
+
+        return `${i + 1}. [Cód. ${item.code}] ${item.name} (${item.packaging}) — Cantidad: ${qty} ${qty === 1 ? "unidad" : "unidades"}`;
+      }).join("\n");
+
+      let volumeSummary = `Total envases: ${totalUnits}`;
+      if (totalLiters > 0) volumeSummary += ` | Volumen líquido aprox.: ${totalLiters.toLocaleString("es-AR", { maximumFractionDigits: 1 })} L`;
+      if (totalKg > 0) volumeSummary += ` | Grasas aprox.: ${totalKg.toLocaleString("es-AR", { maximumFractionDigits: 1 })} Kg`;
+
+      return [
+        "SOLICITUD DE COTIZACIÓN - CASTROL / AXION AGRO",
+        "Para: PETROSAR PROD. Y SERV. S.A. (Brenda Quintana)",
+        "--------------------------------------------------",
+        `• Empresa / Razón Social: ${company}`,
+        `• Contacto: ${name}`,
+        `• Teléfono / WhatsApp: ${phone}`,
+        email ? `• Email: ${email}` : null,
+        `• Modalidad: ${delivery}`,
+        notes ? `• Observaciones: ${notes}` : null,
+        "--------------------------------------------------",
+        "DETALLE DE PRODUCTOS SOLICITADOS:",
+        linesText,
+        "--------------------------------------------------",
+        volumeSummary
+      ].filter(Boolean).join("\n");
+    }
+
+    // Resetear filtros
+    function resetFilters() {
+      state.search = "";
+      state.category = "ALL";
+      state.pkgType = "ALL";
+      searchInput.value = "";
+      packagingFilter.value = "ALL";
+      clearSearchBtn.classList.add("hidden");
+      renderCategoryTabs();
+      renderCatalog();
+    }
+
+    // Eventos de búsqueda y filtros
+    searchInput.addEventListener("input", e => {
+      state.search = e.target.value;
+      clearSearchBtn.classList.toggle("hidden", !state.search);
+      renderCatalog();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      state.search = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      renderCatalog();
+    });
+
+    packagingFilter.addEventListener("change", e => {
+      state.pkgType = e.target.value;
+      renderCatalog();
+    });
+
+    btnClearCart.addEventListener("click", () => {
+      state.cart = {};
+      renderCatalog();
+      renderCart();
+      showToast("Lista de solicitud vaciada.");
+    });
+
+    // Enviar por WhatsApp a Brenda Quintana (297-4172042)
+    document.getElementById("btn-send-whatsapp").addEventListener("click", () => {
+      const msg = buildOrderMessage();
+      if (!msg) return;
+      const url = `https://wa.me/5492974172042?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    // Enviar por Correo a brenda@psgrupo.net
+    document.getElementById("btn-send-email").addEventListener("click", () => {
+      const msg = buildOrderMessage();
+      if (!msg) return;
+      const company = document.getElementById("client-company").value.trim();
+      const subject = `Solicitud de Cotización Castrol / Axion Agro - ${company}`;
+      const mailtoUrl = `mailto:brenda@psgrupo.net?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`;
+      window.location.href = mailtoUrl;
+    });
+
+    // Copiar detalle del pedido al portapapeles (Fallback compatible con iframes)
+    document.getElementById("btn-copy-order").addEventListener("click", () => {
+      const msg = buildOrderMessage();
+      if (!msg) return;
+
+      const textarea = document.createElement("textarea");
+      textarea.value = msg;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Detalle copiado. Pégalo en tu correo para brenda@psgrupo.net.");
+      } catch (err) {
+        showToast("No se pudo copiar automáticamente.", true);
+      }
+      document.body.removeChild(textarea);
+    });
+
+    // Inicialización al cargar
+    window.addEventListener("DOMContentLoaded", () => {
+      renderCategoryTabs();
+      renderCatalog();
+      renderCart();
+    });
+  </script>
+</body>
+</html>
