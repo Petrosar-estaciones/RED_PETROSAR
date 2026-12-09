@@ -933,8 +933,11 @@
 
   // ── Puntos con bandera Axion ──
   // Desde el mes indicado (inclusive) el punto se valoriza con la pestaña "Precios Axion"
-  // del mismo Sheet de precios. Columnas de esa pestaña:
-  // A=Mes | B=Neto Euro | C=Neto Gasoil | D=Imp.Int Euro | E=Imp.Int Gasoil | F=CO2 Euro | G=CO2 Gasoil
+  // del mismo Sheet de precios. Misma estructura que la pestaña "Precios":
+  // A=Mes | B=Quantium Diesel (compra) | C=Diesel X10 (compra) | D=Imp.Int Quantium | E=Imp.Int X10
+  // F=CO2 Quantium | G=CO2 X10 | H=Neto Vta Quantium | I=Neto Vta X10
+  // J=neto vta stock Quantium (H x precio computable) | K=neto vta stock X10 (I x precio computable)
+  // El stock se valoriza con J/K + Imp.Int + CO2, igual que los demás puntos.
   const AXION_GID = '574770758';   // ← pegar acá el gid de la pestaña "Precios Axion" (número que aparece en la URL: ...#gid=XXXX)
   const PUNTOS_AXION = { 'Estación CD': '2026-11' };
 
@@ -958,7 +961,7 @@
     const desde = PUNTOS_AXION[punto];
     if (desde && mk >= desde) {
       const a = (window._stockPreciosAxion || {})[mk];
-      if (!a) return { axion:true, falta:true, netoE:0, impE:0, co2E:0, netoG:0, impG:0, co2G:0 };
+      if (!a || (!a.netoEuro && !a.netoGasoil)) return { axion:true, falta:true, netoE:0, impE:0, co2E:0, netoG:0, impG:0, co2G:0 };
       return { axion:true, falta:false,
         netoE:a.netoEuro||0, impE:a.impEuro||0, co2E:a.co2Euro||0,
         netoG:a.netoGasoil||0, impG:a.impGasoil||0, co2G:a.co2Gasoil||0 };
@@ -1016,8 +1019,8 @@
         const mk = mesKeyDeCelda(row.c[0]);
         if(!mk) return;
         preciosAxion[mk] = {
-          netoEuro:  parseGvizNum(row.c[1]),
-          netoGasoil:parseGvizNum(row.c[2]),
+          netoEuro:  parseGvizNum(row.c[9]),   // Columna J — neto vta stock Quantium Diesel ($/L)
+          netoGasoil:parseGvizNum(row.c[10]),  // Columna K — neto vta stock Diesel X10 ($/L)
           impEuro:   parseGvizNum(row.c[3]),
           impGasoil: parseGvizNum(row.c[4]),
           co2Euro:   parseGvizNum(row.c[5]),
@@ -1240,7 +1243,7 @@
         </div>
         <div style="padding:12px 14px 4px">`;
       html += ax.falta
-        ? `<div style="margin-bottom:8px;font-size:12px;color:#b91c1c"><b>⚠ Falta el precio Axion de este mes</b> (pestaña "Precios Axion"${AXION_GID ? '' : ' — falta configurar AXION_GID'}). Queda sin valorizar.</div>`
+        ? `<div style="margin-bottom:8px;font-size:12px;color:#b91c1c"><b>⚠ Falta el precio Axion de este mes</b> (columnas J/K de la pestaña "Precios Axion"${AXION_GID ? '' : ' — falta configurar AXION_GID'}). Queda sin valorizar.</div>`
         : `<div style="margin-bottom:8px;font-size:12px;color:var(--ink-soft)">
             Axion Quantium Diesel: $${fmtN2(ax.netoE)} neto + $${fmtN2(ax.impE)} imp + $${fmtN2(ax.co2E)} CO2 = <b>$${fmtN2(ax.netoE+ax.impE+ax.co2E)}/lts</b>
             &nbsp;·&nbsp; Axion Diesel X10: $${fmtN2(ax.netoG)} neto + $${fmtN2(ax.impG)} imp + $${fmtN2(ax.co2G)} CO2 = <b>$${fmtN2(ax.netoG+ax.impG+ax.co2G)}/lts</b>
