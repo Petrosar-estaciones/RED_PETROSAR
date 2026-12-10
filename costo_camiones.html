@@ -95,12 +95,34 @@
   .var-box .sm{font-size:12px;color:var(--ink-soft);margin-top:4px;font-family:'IBM Plex Mono',monospace}
   .var-box .big{font-family:'IBM Plex Mono',monospace;font-size:32px;font-weight:600}
   .empty{color:var(--ink-soft);font-size:13px;padding:20px 0;text-align:center}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .canal{display:flex;background:rgba(255,255,255,.12);border-radius:8px;padding:3px;gap:3px}
+  .canal button{background:transparent;border:none;color:#fff;opacity:.75;padding:8px 14px;border-radius:6px;
+                font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;cursor:pointer}
+  .canal button.on{background:#fff;color:var(--petrol);opacity:1}
+  /* ---- Bandera Axion EESS CD: colores de la compañía ---- */
+  body.axion{--petrol:#0B2559; --petrol-soft:#E7EBF4; --axion-mag:#E4007C}
+  body.axion header{background:linear-gradient(90deg,#0B2559 0%,#14347A 100%);border-bottom:4px solid var(--axion-mag)}
+  body.axion .canal button.on{background:var(--axion-mag);color:#fff}
+  body.axion nav button.on{color:#0B2559;box-shadow:inset 0 3px 0 var(--axion-mag)}
+  body.axion .canal-tag{background:var(--axion-mag)}
+  body.axion .totalbox{border-left:6px solid var(--axion-mag)}
+  body.axion .card h2{border-left:3px solid var(--axion-mag);padding-left:8px}
+  .canal-tag{display:inline-block;background:var(--petrol);color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:10px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Precios de combustible</h1>
-  <p>Costo de camiones, historial de precios de compra y venta</p>
+  <div class="hdr">
+    <div>
+      <h1>Precios de combustible</h1>
+      <p>Costo de camiones, historial de precios de compra y venta</p>
+    </div>
+    <div class="canal" id="canal_sel">
+      <button data-canal="Revendedor">Revendedor Axion</button>
+      <button data-canal="Bandera Axion">Bandera Axion EESS CD</button>
+    </div>
+  </div>
   <nav>
     <button data-tab="res" class="on">Resumen</button>
     <button data-tab="hist">Histórico</button>
@@ -239,7 +261,7 @@
 <!-- ===================== ACTUALIZAR PRECIOS ===================== -->
 <div class="tab" id="tab_carga">
   <section class="card">
-    <h2>Nueva actualización de precios</h2>
+    <h2>Nueva actualización de precios <span class="canal-tag" id="u_canal"></span></h2>
     <div class="bar">
       <div><label for="u_fecha">Vigente desde</label><input type="date" id="u_fecha"></div>
       <div style="flex:1"><label for="u_obs">Observación (opcional)</label><input id="u_obs" class="txt" placeholder="Ej: aumento YPF / actualización ITC AFIP"></div>
@@ -316,8 +338,13 @@ const PRODS  = ['euro', 'gasoil'];
 const NOMBRE = { euro: 'Euro Diesel', gasoil: 'Gasoil' };
 const COLOR  = { euro: '#2E8E5B', gasoil: '#E07A1F' };
 const KEY    = { 'Euro Diesel': 'euro', 'Gasoil': 'gasoil' };
+const CANALES = ['Revendedor', 'Bandera Axion'];
+let CANAL = 'Revendedor';
+const CANAL_TXT = { 'Revendedor': 'Revendedor Axion', 'Bandera Axion': 'Bandera Axion EESS CD' };
+try { const c = localStorage.getItem('petrosar_canal'); if (CANALES.includes(c)) CANAL = c; } catch (e) {}
 const $ = id => document.getElementById(id);
 let HIST = [];
+const HC = () => HIST.filter(r => r.canal === CANAL);   // historial del canal elegido
 
 /* ---------- utilidades ---------- */
 function parseAR(v) {
@@ -351,7 +378,7 @@ async function cargarHist() {
     const r = await fetch(API_URL, { cache: 'no-store' });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Error');
-    HIST = j.rows.map(x => ({ ...x, carga: x.carga || '' }));
+    HIST = j.rows.map(x => ({ ...x, carga: x.carga || '', canal: x.canal || 'Revendedor' }));
   } catch (e) {
     $('c_vig').textContent = 'No se pudo leer el historial de precios.';
     return;
@@ -364,7 +391,7 @@ async function cargarHist() {
 // último registro con vigencia <= fecha (si hay dos el mismo día, gana el último cargado)
 function vigente(prod, tipo, fecha) {
   let best = null;
-  for (const r of HIST) {
+  for (const r of HC()) {
     if (r.producto !== prod || r.tipo !== tipo || r.fecha > fecha) continue;
     if (!best || r.fecha > best.fecha || (r.fecha === best.fecha && r.carga >= best.carga)) best = r;
   }
@@ -382,7 +409,7 @@ function aplicarVigentes() {
     $(`p_${k}_idc`).value  = v ? fmtIn(v.idc)  : '';
     info.push(v ? `${NOMBRE[k]}: vigente desde ${fFecha(v.fecha)}` : `${NOMBRE[k]}: sin precio cargado a esa fecha`);
   });
-  $('c_vig').textContent = info.join(' · ') + (HIST.length ? '' : ' (el historial está vacío)');
+  $('c_vig').textContent = info.join(' · ') + (HC().length ? '' : ` (no hay precios cargados para ${CANAL_TXT[CANAL]})`);
   calcular();
 }
 
@@ -434,14 +461,14 @@ function fallbackCopy(txt, ok) {
 /* ===================== HISTÓRICO ===================== */
 function filtrados() {
   const p = $('f_prod').value, t = $('f_tipo').value, d = $('f_desde').value, h = $('f_hasta').value;
-  return HIST.filter(r => (!p || r.producto === p) && (!t || r.tipo === t) && (!d || r.fecha >= d) && (!h || r.fecha <= h))
+  return HC().filter(r => (!p || r.producto === p) && (!t || r.tipo === t) && (!d || r.fecha >= d) && (!h || r.fecha <= h))
              .sort((a, b) => (b.fecha + b.carga).localeCompare(a.fecha + a.carga));
 }
 
 // una fila por fecha de actualización, con los precios vigentes ese día
 function resumen() {
   const d = $('rs_desde').value, h = $('rs_hasta').value;
-  const fechas = [...new Set(HIST.map(r => r.fecha))].filter(f => (!d || f >= d) && (!h || f <= h)).sort();
+  const fechas = [...new Set(HC().map(r => r.fecha))].filter(f => (!d || f >= d) && (!h || f <= h)).sort();
   const out = [];
   fechas.forEach((f, i) => {
     const fila = { fecha: f };
@@ -565,21 +592,21 @@ function exportarResumen() {
     if (wr[ref] && typeof wr[ref].v === 'number') wr[ref].z = [3, 4, 7, 8].includes(c) ? '0.0%' : '#,##0.00';
   });
   XLSX.utils.book_append_sheet(wb, wr, 'Resumen');
-  XLSX.writeFile(wb, `resumen_precios_${hoyISO()}.xlsx`);
+  XLSX.writeFile(wb, `resumen_precios_${CANAL_TXT[CANAL].replace(/ /g, '_')}_${hoyISO()}.xlsx`);
 }
 
 function exportar() {
   const rows = filtrados().slice().reverse();
-  const aoa = [['Fecha vigencia', 'Producto', 'Tipo', 'Precio final $/L', 'Neto $/L', 'IVA $/L', 'ITC $/L', 'IDC $/L', 'Observación', 'Fecha de carga']];
-  rows.forEach(r => aoa.push([new Date(r.fecha + 'T00:00:00'), r.producto, r.tipo, r.final, r.neto, r.iva, r.itc, r.idc, r.obs, r.carga]));
+  const aoa = [['Fecha vigencia', 'Canal', 'Producto', 'Tipo', 'Precio final $/L', 'Neto $/L', 'IVA $/L', 'ITC $/L', 'IDC $/L', 'Observación', 'Fecha de carga']];
+  rows.forEach(r => aoa.push([new Date(r.fecha + 'T00:00:00'), CANAL_TXT[r.canal] || r.canal, r.producto, r.tipo, r.final, r.neto, r.iva, r.itc, r.idc, r.obs, r.carga]));
   const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true, dateNF: 'dd/mm/yyyy' });
-  ws['!cols'] = [12, 13, 9, 15, 12, 12, 12, 12, 34, 17].map(w => ({ wch: w }));
-  for (let i = 1; i < aoa.length; i++) for (let c = 3; c <= 7; c++) {
+  ws['!cols'] = [12, 22, 13, 9, 15, 12, 12, 12, 12, 34, 17].map(w => ({ wch: w }));
+  for (let i = 1; i < aoa.length; i++) for (let c = 4; c <= 8; c++) {
     const ref = XLSX.utils.encode_cell({ r: i, c }); if (ws[ref] && typeof ws[ref].v === 'number') ws[ref].z = '#,##0.0000';
   }
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Historial precios');
-  XLSX.writeFile(wb, `historial_precios_${hoyISO()}.xlsx`);
+  XLSX.writeFile(wb, `historial_precios_${CANAL_TXT[CANAL].replace(/ /g, '_')}_${hoyISO()}.xlsx`);
 }
 
 /* ===================== ACTUALIZAR PRECIOS ===================== */
@@ -607,12 +634,13 @@ async function guardar() {
   if (!filas.length) { msg.className = 'msg err'; msg.textContent = 'No cargaste ningún precio.'; return; }
   if (!API_URL.startsWith('https://')) { msg.className = 'msg err'; msg.textContent = 'Falta configurar API_URL.'; return; }
 
+  if (!confirm(`¿Guardar estos precios en ${CANAL_TXT[CANAL]}?`)) return;
   $('btn_guardar').disabled = true; msg.textContent = 'Guardando…';
   try {
-    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ pin: PIN_OK, fecha, obs: $('u_obs').value.trim(), filas }) });
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ pin: PIN_OK, canal: CANAL, fecha, obs: $('u_obs').value.trim(), filas }) });
     const j = await r.json();
     if (!j.ok) throw new Error(j.error);
-    msg.className = 'msg ok'; msg.textContent = `Guardado: ${j.guardadas} precio(s) vigentes desde ${fFecha(fecha)}.`;
+    msg.className = 'msg ok'; msg.textContent = `Guardado en ${CANAL_TXT[CANAL]}: ${j.guardadas} precio(s) vigentes desde ${fFecha(fecha)}.`;
     document.querySelectorAll('#tab_carga input:not([type=date])').forEach(i => i.value = '');
     await cargarHist();
   } catch (e) {
@@ -664,8 +692,21 @@ document.addEventListener('keydown', async e => {
 });
 $('btn_salir').addEventListener('click', bloquear);
 
+function setCanal(c) {
+  CANAL = c;
+  try { localStorage.setItem('petrosar_canal', c); } catch (e) {}
+  document.querySelectorAll('#canal_sel button').forEach(b => b.classList.toggle('on', b.dataset.canal === c));
+  $('u_canal').textContent = CANAL_TXT[c];
+  document.body.classList.toggle('axion', c === 'Bandera Axion');
+  aplicarVigentes(); renderHist(); renderResumen();
+}
+document.querySelectorAll('#canal_sel button').forEach(b => b.addEventListener('click', () => setCanal(b.dataset.canal)));
+
 $('c_fecha').value = hoyISO();
 $('u_fecha').value = hoyISO();
+document.querySelectorAll('#canal_sel button').forEach(b => b.classList.toggle('on', b.dataset.canal === CANAL));
+$('u_canal').textContent = CANAL_TXT[CANAL];
+document.body.classList.toggle('axion', CANAL === 'Bandera Axion');
 calcular();
 cargarHist();
 </script>
