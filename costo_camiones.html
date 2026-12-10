@@ -145,7 +145,7 @@
     <h2>Datos del equipo</h2>
     <div class="grid2">
       <div class="prod euro">
-        <h3>Euro Diesel</h3>
+        <h3 data-lbl="euro">Euro Diesel</h3>
         <label for="lt_euro">Cantidad (litros)</label>
         <input id="lt_euro" class="big" inputmode="decimal" placeholder="0">
         <div class="row3">
@@ -155,7 +155,7 @@
         </div>
       </div>
       <div class="prod gasoil">
-        <h3>Gasoil</h3>
+        <h3 data-lbl="gasoil">Gasoil</h3>
         <label for="lt_gasoil">Cantidad (litros)</label>
         <input id="lt_gasoil" class="big" inputmode="decimal" placeholder="0">
         <div class="row3">
@@ -180,7 +180,7 @@
   <section class="card">
     <h2>Detalle</h2>
     <table>
-      <thead><tr><th>Concepto</th><th class="col-euro">Euro Diesel</th><th class="col-gasoil">Gasoil</th><th>Total</th></tr></thead>
+      <thead><tr><th>Concepto</th><th class="col-euro" data-lbl="euro">Euro Diesel</th><th class="col-gasoil" data-lbl="gasoil">Gasoil</th><th>Total</th></tr></thead>
       <tbody id="detalle"></tbody>
     </table>
     <div class="btns" style="margin-top:14px">
@@ -195,7 +195,7 @@
 <div class="tab" id="tab_hist">
   <section class="card">
     <div class="bar">
-      <div><label>Producto</label><select id="f_prod"><option value="">Todos</option><option>Euro Diesel</option><option>Gasoil</option></select></div>
+      <div><label>Producto</label><select id="f_prod"><option value="">Todos</option><option value="Euro Diesel" data-lbl="euro">Euro Diesel</option><option value="Gasoil" data-lbl="gasoil">Gasoil</option></select></div>
       <div><label>Tipo</label><select id="f_tipo"><option value="">Compra y venta</option><option>Compra</option><option>Venta</option></select></div>
       <div><label>Desde</label><input type="date" id="f_desde"></div>
       <div><label>Hasta</label><input type="date" id="f_hasta"></div>
@@ -246,8 +246,8 @@
       <table>
         <thead>
           <tr><th rowspan="2">Vigencia</th>
-              <th colspan="4" class="col-euro" style="text-align:center">Euro Diesel</th>
-              <th colspan="4" class="col-gasoil" style="text-align:center">Gasoil</th></tr>
+              <th colspan="4" class="col-euro" style="text-align:center" data-lbl="euro">Euro Diesel</th>
+              <th colspan="4" class="col-gasoil" style="text-align:center" data-lbl="gasoil">Gasoil</th></tr>
           <tr><th>Costo $/L</th><th>Venta $/L</th><th>Margen</th><th>Var. costo</th>
               <th>Costo $/L</th><th>Venta $/L</th><th>Margen</th><th>Var. costo</th></tr>
         </thead>
@@ -272,7 +272,7 @@
   <section class="card">
     <div class="grid2">
       <div class="prod euro" data-p="euro">
-        <h3>Euro Diesel</h3>
+        <h3 data-lbl="euro">Euro Diesel</h3>
         <h4>Compra (por litro)</h4>
         <div class="row3">
           <div><label>Neto</label><input id="u_euro_neto" inputmode="decimal"></div>
@@ -293,7 +293,7 @@
         </div>
       </div>
       <div class="prod gasoil" data-p="gasoil">
-        <h3>Gasoil</h3>
+        <h3 data-lbl="gasoil">Gasoil</h3>
         <h4>Compra (por litro)</h4>
         <div class="row3">
           <div><label>Neto</label><input id="u_gasoil_neto" inputmode="decimal"></div>
@@ -338,6 +338,14 @@ const PRODS  = ['euro', 'gasoil'];
 const NOMBRE = { euro: 'Euro Diesel', gasoil: 'Gasoil' };
 const COLOR  = { euro: '#2E8E5B', gasoil: '#E07A1F' };
 const KEY    = { 'Euro Diesel': 'euro', 'Gasoil': 'gasoil' };
+// nombres comerciales que se muestran según el canal (en la planilla se guarda siempre Euro Diesel / Gasoil)
+const NOMBRE_CANAL = {
+  'Revendedor':    { euro: 'Euro Diesel',     gasoil: 'Gasoil' },
+  'Bandera Axion': { euro: 'Quantium Diesel', gasoil: 'Axion Diesel X10' }
+};
+const LBL  = k => (NOMBRE_CANAL[CANAL] || NOMBRE_CANAL['Revendedor'])[k];
+const LBLP = prod => KEY[prod] ? LBL(KEY[prod]) : prod;
+function aplicarNombres() { document.querySelectorAll('[data-lbl]').forEach(e => e.textContent = LBL(e.dataset.lbl)); }
 const CANALES = ['Revendedor', 'Bandera Axion'];
 let CANAL = 'Revendedor';
 const CANAL_TXT = { 'Revendedor': 'Revendedor Axion', 'Bandera Axion': 'Bandera Axion EESS CD' };
@@ -353,6 +361,19 @@ function parseAR(v) {
   if (!s) return 0;
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 30.000 = treinta mil
+  const n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+// precios por litro: "294.134" o "294,134" = 294,134 (punto o coma como decimal).
+// Con los dos: "1.963,28" (AR) o "1,963.28" (US) → toma como decimal el último separador.
+function parsePrecio(v) {
+  if (v == null) return 0;
+  let s = String(v).trim().replace(/\$|\s/g, '');
+  if (!s) return 0;
+  const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if (lc >= 0 && ld >= 0) s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (lc >= 0) s = (s.match(/,/g).length > 1) ? s.replace(/,/g, '') : s.replace(',', '.');
+  else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
   const n = parseFloat(s);
   return isNaN(n) ? 0 : n;
 }
@@ -407,7 +428,7 @@ function aplicarVigentes() {
     $(`p_${k}_neto`).value = v ? fmtIn(v.neto) : '';
     $(`p_${k}_itc`).value  = v ? fmtIn(v.itc)  : '';
     $(`p_${k}_idc`).value  = v ? fmtIn(v.idc)  : '';
-    info.push(v ? `${NOMBRE[k]}: vigente desde ${fFecha(v.fecha)}` : `${NOMBRE[k]}: sin precio cargado a esa fecha`);
+    info.push(v ? `${LBL(k)}: vigente desde ${fFecha(v.fecha)}` : `${LBL(k)}: sin precio cargado a esa fecha`);
   });
   $('c_vig').textContent = info.join(' · ') + (HC().length ? '' : ` (no hay precios cargados para ${CANAL_TXT[CANAL]})`);
   calcular();
@@ -435,7 +456,7 @@ function calcular() {
     `<tr class="${cls || ''}"><td class="t">${l}</td><td>${f(r.euro[c])}</td><td>${f(r.gasoil[c])}</td><td>${f(T[c])}</td></tr>`).join('');
   $('tot_general').textContent = money(T.total);
   $('tot_litros').textContent = `${fmt(T.lt, 0)} litros · ${money(T.xl)} por litro`;
-  const falt = PRODS.filter(k => r[k].sinPrecio).map(k => NOMBRE[k]);
+  const falt = PRODS.filter(k => r[k].sinPrecio).map(k => LBL(k));
   $('warn_precios').textContent = falt.length ? `No hay precio de compra de ${falt.join(' y ')} vigente a esa fecha.` : '';
   return { r, T };
 }
@@ -445,7 +466,7 @@ function copiar() {
   const lin = [`Fecha: ${fFecha($('c_fecha').value)}`, ''];
   PRODS.forEach(k => {
     const x = r[k]; if (!x.lt) return;
-    lin.push(`${NOMBRE[k].toUpperCase()} — ${fmt(x.lt, 0)} L`, `  Neto: ${money(x.neto)}`, `  IVA ${IVA}%: ${money(x.iva)}`,
+    lin.push(`${LBL(k).toUpperCase()} — ${fmt(x.lt, 0)} L`, `  Neto: ${money(x.neto)}`, `  IVA ${IVA}%: ${money(x.iva)}`,
       `  Percep. IVA ${PERC}%: ${money(x.perc)}`, `  ITC: ${money(x.itc)}`, `  IDC: ${money(x.idc)}`, `  Subtotal: ${money(x.total)}`, '');
   });
   lin.push(`TOTAL EQUIPO (${fmt(T.lt, 0)} L): ${money(T.total)}`);
@@ -491,7 +512,7 @@ function renderResumen() {
     const c = vigente(NOMBRE[k], 'Compra', hoy), v = vigente(NOMBRE[k], 'Venta', hoy);
     const cf = c ? c.final : null, vf = v ? v.final : null;
     const mg = (cf != null && vf != null) ? vf - cf : null;
-    return `<div class="kpi ${k}"><h3 class="col-${k}">${NOMBRE[k]}</h3>
+    return `<div class="kpi ${k}"><h3 class="col-${k}">${LBL(k)}</h3>
       <div class="l"><span>Costo compra final $/L</span><span>${cf != null ? money(cf) : '—'}</span></div>
       <div class="l"><span>Precio venta surtidor $/L</span><span>${vf != null ? money(vf) : '—'}</span></div>
       <div class="l m"><span>Diferencia $/L</span><span>${mg != null ? money(mg) : '—'}</span></div>
@@ -511,7 +532,7 @@ function renderResumen() {
     $('r_var_tit').textContent = `Variación del costo del ${fFecha(a.fecha)} al ${fFecha(b.fecha)}`;
     $('r_var').innerHTML = PRODS.map(k => {
       const v = a[k].costo && b[k].costo ? b[k].costo / a[k].costo - 1 : null;
-      return `<div class="var-box ${k}"><div><h3 class="col-${k}">${NOMBRE[k]}</h3>
+      return `<div class="var-box ${k}"><div><h3 class="col-${k}">${LBL(k)}</h3>
         <div class="sm">${m(a[k].costo)} → ${m(b[k].costo)} por litro</div></div>
         <div class="big">${pct(v, true)}</div></div>`;
     }).join('');
@@ -524,7 +545,7 @@ function renderHist() {
   const rows = filtrados();
   const n = v => v == null ? '' : fmt(v, 4);
   $('h_tabla').innerHTML = rows.length ? rows.map(r => `<tr>
-      <td class="t">${fFecha(r.fecha)}</td><td class="t col-${KEY[r.producto]}">${r.producto}</td>
+      <td class="t">${fFecha(r.fecha)}</td><td class="t col-${KEY[r.producto]}">${LBLP(r.producto)}</td>
       <td class="t"><span class="chip ${r.tipo}">${r.tipo}</span></td>
       <td><b>${n(r.final)}</b></td><td>${n(r.neto)}</td><td>${n(r.iva)}</td><td>${n(r.itc)}</td><td>${n(r.idc)}</td>
       <td class="t">${r.obs || ''}</td></tr>`).join('')
@@ -571,18 +592,17 @@ function renderChart(rows) {
     d += ` H${X(ms(hasta))}`;
     g += `<path d="${d}" fill="none" stroke="${COLOR[s.k]}" stroke-width="2.5" ${s.t === 'Compra' ? 'stroke-dasharray="6 4"' : ''}/>`;
     s.pts.forEach(p => g += `<circle cx="${X(ms(p[0]))}" cy="${Y(p[1])}" r="4" fill="#fff" stroke="${COLOR[s.k]}" stroke-width="2">
-      <title>${NOMBRE[s.k]} ${s.t} · ${fFecha(p[0])}: ${money(p[1])}</title></circle>`);
+      <title>${LBL(s.k)} ${s.t} · ${fFecha(p[0])}: ${money(p[1])}</title></circle>`);
   });
   $('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
   $('legend').innerHTML = series.map(s =>
-    `<span><i style="border-color:${COLOR[s.k]};${s.t === 'Compra' ? 'border-top-style:dashed' : ''}"></i>${NOMBRE[s.k]} · ${s.t === 'Compra' ? 'costo compra' : 'venta surtidor'}</span>`).join('');
+    `<span><i style="border-color:${COLOR[s.k]};${s.t === 'Compra' ? 'border-top-style:dashed' : ''}"></i>${LBL(s.k)} · ${s.t === 'Compra' ? 'costo compra' : 'venta surtidor'}</span>`).join('');
 }
 
 function exportarResumen() {
   const wb = XLSX.utils.book_new();
   const R = resumen();
-  const ar = [['Fecha vigencia', 'Euro costo $/L', 'Euro venta $/L', 'Euro margen', 'Euro var. costo',
-               'Gasoil costo $/L', 'Gasoil venta $/L', 'Gasoil margen', 'Gasoil var. costo']];
+  const ar = [['Fecha vigencia', ...PRODS.flatMap(k => [`${LBL(k)} costo $/L`, `${LBL(k)} venta $/L`, `${LBL(k)} margen`, `${LBL(k)} var. costo`])]];
   R.forEach(r => ar.push([new Date(r.fecha + 'T00:00:00'),
     ...PRODS.flatMap(k => [r[k].costo, r[k].venta, r[k].margen, r[k].varc])]));
   const wr = XLSX.utils.aoa_to_sheet(ar, { cellDates: true, dateNF: 'dd/mm/yyyy' });
@@ -598,7 +618,7 @@ function exportarResumen() {
 function exportar() {
   const rows = filtrados().slice().reverse();
   const aoa = [['Fecha vigencia', 'Canal', 'Producto', 'Tipo', 'Precio final $/L', 'Neto $/L', 'IVA $/L', 'ITC $/L', 'IDC $/L', 'Observación', 'Fecha de carga']];
-  rows.forEach(r => aoa.push([new Date(r.fecha + 'T00:00:00'), CANAL_TXT[r.canal] || r.canal, r.producto, r.tipo, r.final, r.neto, r.iva, r.itc, r.idc, r.obs, r.carga]));
+  rows.forEach(r => aoa.push([new Date(r.fecha + 'T00:00:00'), CANAL_TXT[r.canal] || r.canal, LBLP(r.producto), r.tipo, r.final, r.neto, r.iva, r.itc, r.idc, r.obs, r.carga]));
   const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true, dateNF: 'dd/mm/yyyy' });
   ws['!cols'] = [12, 22, 13, 9, 15, 12, 12, 12, 12, 34, 17].map(w => ({ wch: w }));
   for (let i = 1; i < aoa.length; i++) for (let c = 4; c <= 8; c++) {
@@ -612,8 +632,8 @@ function exportar() {
 /* ===================== ACTUALIZAR PRECIOS ===================== */
 function calcCostoCarga() {
   PRODS.forEach(k => {
-    const n = parseAR($(`u_${k}_neto`).value);
-    $(`u_${k}_cfinal`).value = n ? fmt(costoFinal(n, parseAR($(`u_${k}_itc`).value), parseAR($(`u_${k}_idc`).value)), 4) : '';
+    const n = parsePrecio($(`u_${k}_neto`).value);
+    $(`u_${k}_cfinal`).value = n ? fmt(costoFinal(n, parsePrecio($(`u_${k}_itc`).value), parsePrecio($(`u_${k}_idc`).value)), 4) : '';
   });
 }
 
@@ -622,11 +642,11 @@ async function guardar() {
   const fecha = $('u_fecha').value;
   if (!fecha) { msg.className = 'msg err'; msg.textContent = 'Poné la fecha de vigencia.'; return; }
   if (!PIN_OK) return;
-  const filas = [], v = id => parseAR($(id).value) || null;
+  const filas = [], v = id => parsePrecio($(id).value) || null;
   for (const k of PRODS) {
     const neto = v(`u_${k}_neto`), itc = v(`u_${k}_itc`), idc = v(`u_${k}_idc`);
     if (neto) filas.push({ producto: NOMBRE[k], tipo: 'Compra', neto, itc, idc, iva: neto * IVA / 100, final: costoFinal(neto, itc || 0, idc || 0) });
-    else if (itc || idc) { msg.className = 'msg err'; msg.textContent = `${NOMBRE[k]}: falta el neto de compra.`; return; }
+    else if (itc || idc) { msg.className = 'msg err'; msg.textContent = `${LBL(k)}: falta el neto de compra.`; return; }
     const vf = v(`u_${k}_vfinal`);
     if (vf) filas.push({ producto: NOMBRE[k], tipo: 'Venta', final: vf,
       neto: v(`u_${k}_vneto`), iva: v(`u_${k}_viva`), itc: v(`u_${k}_vitc`), idc: v(`u_${k}_vidc`) });
@@ -634,7 +654,16 @@ async function guardar() {
   if (!filas.length) { msg.className = 'msg err'; msg.textContent = 'No cargaste ningún precio.'; return; }
   if (!API_URL.startsWith('https://')) { msg.className = 'msg err'; msg.textContent = 'Falta configurar API_URL.'; return; }
 
-  if (!confirm(`¿Guardar estos precios en ${CANAL_TXT[CANAL]}?`)) return;
+  // control de valores fuera de rango (típico error de punto/coma)
+  const raros = [];
+  filas.forEach(f => {
+    if (f.itc != null && f.itc > 1000) raros.push(`${LBLP(f.producto)} ${f.tipo}: ITC ${fmt(f.itc, 4)}`);
+    if (f.idc != null && f.idc > 1000) raros.push(`${LBLP(f.producto)} ${f.tipo}: IDC ${fmt(f.idc, 4)}`);
+    if (f.final < 100 || f.final > 20000) raros.push(`${LBLP(f.producto)} ${f.tipo}: precio final ${fmt(f.final, 4)}`);
+  });
+  if (raros.length) { msg.className = 'msg err'; msg.textContent = 'Revisá estos valores (¿punto o coma?): ' + raros.join(' · '); return; }
+  const res = filas.map(f => `${LBLP(f.producto)} ${f.tipo}: final $ ${fmt(f.final, 4)}` + (f.tipo === 'Compra' ? ` (neto ${fmt(f.neto, 4)} · ITC ${fmt(f.itc || 0, 4)} · IDC ${fmt(f.idc || 0, 4)})` : '')).join('\n');
+  if (!confirm(`¿Guardar estos precios en ${CANAL_TXT[CANAL]}?\n\n${res}`)) return;
   $('btn_guardar').disabled = true; msg.textContent = 'Guardando…';
   try {
     const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ pin: PIN_OK, canal: CANAL, fecha, obs: $('u_obs').value.trim(), filas }) });
@@ -698,6 +727,7 @@ function setCanal(c) {
   document.querySelectorAll('#canal_sel button').forEach(b => b.classList.toggle('on', b.dataset.canal === c));
   $('u_canal').textContent = CANAL_TXT[c];
   document.body.classList.toggle('axion', c === 'Bandera Axion');
+  aplicarNombres();
   aplicarVigentes(); renderHist(); renderResumen();
 }
 document.querySelectorAll('#canal_sel button').forEach(b => b.addEventListener('click', () => setCanal(b.dataset.canal)));
@@ -707,6 +737,7 @@ $('u_fecha').value = hoyISO();
 document.querySelectorAll('#canal_sel button').forEach(b => b.classList.toggle('on', b.dataset.canal === CANAL));
 $('u_canal').textContent = CANAL_TXT[CANAL];
 document.body.classList.toggle('axion', CANAL === 'Bandera Axion');
+aplicarNombres();
 calcular();
 cargarHist();
 </script>
