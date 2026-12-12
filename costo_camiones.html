@@ -6,7 +6,7 @@
 <title>Precios y costo de camiones · Red Petrosar</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
   :root{
     --paper:#F1F3F2; --card:#ffffff; --ink:#132226; --ink-soft:#5C6B6E;
     --line:#DCE2E1; --line-strong:#C3CBC9;
@@ -95,6 +95,12 @@
   .var-box .sm{font-size:12px;color:var(--ink-soft);margin-top:4px;font-family:'IBM Plex Mono',monospace}
   .var-box .big{font-family:'IBM Plex Mono',monospace;font-size:32px;font-weight:600}
   .empty{color:var(--ink-soft);font-size:13px;padding:20px 0;text-align:center}
+  .brand{display:inline-flex;flex-direction:column;text-decoration:none;margin-bottom:10px;padding:5px 10px;
+         border-radius:6px;background:rgba(255,255,255,.08);transition:background .15s}
+  .brand:hover{background:rgba(255,255,255,.18)}
+  .brand b{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:18px;letter-spacing:3px;line-height:1;
+           background:linear-gradient(90deg,#e87030,#f0a060);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand small{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.6)}
   .hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
   .canal{display:flex;background:rgba(255,255,255,.12);border-radius:8px;padding:3px;gap:3px}
   .canal button{background:transparent;border:none;color:#fff;opacity:.75;padding:8px 14px;border-radius:6px;
@@ -115,6 +121,9 @@
 <header>
   <div class="hdr">
     <div>
+      <a class="brand" href="https://petrosar-estaciones.github.io/RED_PETROSAR/" title="Volver al panel de la Red Petrosar">
+        <b>⛽ RED PETROSAR</b><small>← Control de Estaciones</small>
+      </a>
       <h1>Precios de combustible</h1>
       <p>Costo de camiones, historial de precios de compra y venta</p>
     </div>
