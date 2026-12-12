@@ -213,7 +213,7 @@
     <h2>Historial de actualizaciones</h2>
     <div class="scroll">
       <table>
-        <thead><tr><th>Vigencia</th><th>Producto</th><th>Tipo</th><th>Final $/L</th><th>Neto $/L</th><th>IVA $/L</th><th>ITC $/L</th><th>IDC $/L</th><th>Obs.</th></tr></thead>
+        <thead><tr><th>Vigencia</th><th>Producto</th><th>Tipo</th><th>Final $/L</th><th>Neto $/L</th><th>IVA $/L</th><th>Percep. IVA $/L</th><th>ITC $/L</th><th>IDC $/L</th><th>Obs.</th></tr></thead>
         <tbody id="h_tabla"></tbody>
       </table>
     </div>
@@ -382,6 +382,8 @@ const fmtIn = n => n ? fmt(n, 4).replace(/0+$/, '').replace(/,$/, '') : '';
 const money = n => '$ ' + fmt(n);
 const fFecha = s => s ? s.split('-').reverse().join('/') : '';
 const hoyISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+// percepción de IVA por litro (solo compra; la venta no la lleva)
+const percL = r => r.tipo === 'Compra' && r.neto ? r.neto * PERC / 100 : null;
 const costoFinal = (neto, itc, idc) => neto * (1 + IVA / 100 + PERC / 100) + itc + idc;
 
 /* ---------- pestañas ---------- */
@@ -547,9 +549,9 @@ function renderHist() {
   $('h_tabla').innerHTML = rows.length ? rows.map(r => `<tr>
       <td class="t">${fFecha(r.fecha)}</td><td class="t col-${KEY[r.producto]}">${LBLP(r.producto)}</td>
       <td class="t"><span class="chip ${r.tipo}">${r.tipo}</span></td>
-      <td><b>${n(r.final)}</b></td><td>${n(r.neto)}</td><td>${n(r.iva)}</td><td>${n(r.itc)}</td><td>${n(r.idc)}</td>
+      <td><b>${n(r.final)}</b></td><td>${n(r.neto)}</td><td>${n(r.iva)}</td><td>${n(percL(r))}</td><td>${n(r.itc)}</td><td>${n(r.idc)}</td>
       <td class="t">${r.obs || ''}</td></tr>`).join('')
-    : `<tr><td colspan="9" class="empty">Sin registros para el filtro elegido</td></tr>`;
+    : `<tr><td colspan="10" class="empty">Sin registros para el filtro elegido</td></tr>`;
   renderChart(rows);
 
 }
@@ -617,11 +619,11 @@ function exportarResumen() {
 
 function exportar() {
   const rows = filtrados().slice().reverse();
-  const aoa = [['Fecha vigencia', 'Canal', 'Producto', 'Tipo', 'Precio final $/L', 'Neto $/L', 'IVA $/L', 'ITC $/L', 'IDC $/L', 'Observación', 'Fecha de carga']];
-  rows.forEach(r => aoa.push([new Date(r.fecha + 'T00:00:00'), CANAL_TXT[r.canal] || r.canal, LBLP(r.producto), r.tipo, r.final, r.neto, r.iva, r.itc, r.idc, r.obs, r.carga]));
+  const aoa = [['Fecha vigencia', 'Canal', 'Producto', 'Tipo', 'Precio final $/L', 'Neto $/L', `IVA ${IVA}% $/L`, `Percep. IVA ${PERC}% $/L`, 'ITC $/L', 'IDC $/L', 'Observación', 'Fecha de carga']];
+  rows.forEach(r => aoa.push([new Date(r.fecha + 'T00:00:00'), CANAL_TXT[r.canal] || r.canal, LBLP(r.producto), r.tipo, r.final, r.neto, r.iva, percL(r), r.itc, r.idc, r.obs, r.carga]));
   const ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true, dateNF: 'dd/mm/yyyy' });
-  ws['!cols'] = [12, 22, 13, 9, 15, 12, 12, 12, 12, 34, 17].map(w => ({ wch: w }));
-  for (let i = 1; i < aoa.length; i++) for (let c = 4; c <= 8; c++) {
+  ws['!cols'] = [12, 22, 18, 9, 15, 12, 12, 15, 12, 12, 34, 17].map(w => ({ wch: w }));
+  for (let i = 1; i < aoa.length; i++) for (let c = 4; c <= 9; c++) {
     const ref = XLSX.utils.encode_cell({ r: i, c }); if (ws[ref] && typeof ws[ref].v === 'number') ws[ref].z = '#,##0.0000';
   }
   const wb = XLSX.utils.book_new();
