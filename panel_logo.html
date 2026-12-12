@@ -3,269 +3,188 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RED PETROSAR — Panel</title>
+<title>RED PETROSAR — Panel de Gestión</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --white:#ffffff;
-  --cream:#fffdf5;
-  --cream-2:#fdf8e8;
-  --gold:#c8922a;
-  --gold-light:#f0b429;
-  --gold-pale:#eedfa0;
-  --gold-line:#f0e0a0;
-  --red:#cc1c1c;
-  --gray-900:#1a1a1a;
-  --gray-800:#2c2c2c;
-  --gray-600:#4f4f4f;
-  --gray-400:#9e9e9e;
-  --gray-200:#e5e5e5;
-  --teal:#14b8a6;
-  --radius:10px;
-  --shadow-sm:0 1px 4px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
-  --shadow-lg:0 10px 30px rgba(0,0,0,.10),0 4px 12px rgba(0,0,0,.06);
+  --paper:#F1F3F2; --card:#fff; --ink:#132226; --ink-soft:#5C6B6E;
+  --line:#DCE2E1; --line-strong:#C3CBC9;
+  --petrol:#0E3F45; --petrol-2:#14535B; --petrol-soft:#E4EEEF;
+  --gold:#f0b429;
 }
-body{font-family:'Roboto',sans-serif;background:var(--cream);color:var(--gray-800);min-height:100vh}
+body{font-family:Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:14px;min-height:100vh}
 
+/* ---------- encabezado (mismo estilo que la app de precios) ---------- */
+header{background:linear-gradient(120deg,var(--petrol) 0%,var(--petrol-2) 100%);color:#fff;border-bottom:3px solid var(--gold)}
+.top{max-width:1080px;margin:0 auto;padding:22px 28px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:18px}
+.logo{background:#fff;border-radius:8px;padding:6px 12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.logo img{height:42px;width:auto;display:block}
+.brand h1{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;letter-spacing:.01em}
+.brand p{font-size:13px;opacity:.72;margin-top:3px}
+.meta{text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.meta .d{opacity:.8}
+.meta .s{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 10px;border-radius:99px;
+         background:rgba(255,255,255,.1);font-size:11px;letter-spacing:.04em}
+.meta .s i{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.25)}
 
-/* HEADER — limpio de la C, con banda dorada de la A */
-.header{
-  background:var(--white);
-  border-bottom:3px solid var(--gold-light);
-  padding:0 2.5rem;
-  height:68px;
-  display:flex;align-items:center;justify-content:space-between;gap:2rem;
-}
-.brand{display:flex;align-items:center;gap:16px}
-.logo-box{
-  background:var(--white);
-  border:1px solid var(--gold-line);
-  border-radius:8px;
-  padding:6px 14px;
-  box-shadow:0 2px 8px rgba(200,146,42,.10);
-}
-.logo-box img{height:40px;width:auto;display:block}
-.divider{width:1px;height:38px;background:var(--gold-line)}
-.tagline{
-  font-family:'Montserrat',sans-serif;
-  font-size:10px;font-weight:600;
-  letter-spacing:.14em;text-transform:uppercase;
-  color:var(--gray-400);
-}
-.header-right{text-align:right}
-.date-str{font-size:12px;color:var(--gray-400);font-weight:300}
-.status{
-  display:flex;align-items:center;gap:5px;justify-content:flex-end;
-  font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--teal);margin-top:3px;
-}
+/* ---------- buscador ---------- */
+main{max-width:1080px;margin:0 auto;padding:26px 28px 10px}
+.search{position:relative;margin-bottom:26px}
+.search input{width:100%;padding:12px 14px 12px 42px;border:1px solid var(--line-strong);border-radius:10px;background:#fff;
+              font-family:Inter,sans-serif;font-size:14px;color:var(--ink)}
+.search input:focus{outline:2px solid var(--petrol);border-color:var(--petrol)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--ink-soft)}
 
-/* MAIN */
-.main{max-width:900px;margin:0 auto;padding:2.5rem 2rem 0}
+/* ---------- secciones ---------- */
+.sec{margin-bottom:28px}
+.sec-h{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sec-h span{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;color:var(--petrol);text-transform:uppercase;letter-spacing:.06em}
+.sec-h i{flex:1;height:1px;background:var(--line)}
+.sec-h em{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);
+          background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 9px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 
-.section-label{
-  font-family:'Montserrat',sans-serif;
-  font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--gray-400);margin-bottom:14px;
-  display:flex;align-items:center;gap:10px;
-}
-.section-label::after{content:'';flex:1;height:1px;background:var(--gold-line)}
+/* ---------- tarjetas ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;
+      padding:16px 18px;text-decoration:none;color:inherit;display:grid;grid-template-columns:44px 1fr;grid-template-rows:1fr auto;
+      column-gap:14px;row-gap:12px;transition:box-shadow .18s,transform .18s,border-color .18s}
+.card:hover{box-shadow:0 10px 26px rgba(14,63,69,.12);transform:translateY(-2px);border-color:var(--line-strong);border-left-color:var(--acc)}
+.ico{width:44px;height:44px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+     background:color-mix(in srgb,var(--acc) 10%,#fff)}
+.ico svg{width:22px;height:22px}
+.txt h3{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;color:var(--ink);line-height:1.3}
+.txt p{font-size:13px;color:var(--ink-soft);line-height:1.5;margin-top:4px}
+.foot{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--line)}
+.tag{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;color:var(--acc);
+     background:color-mix(in srgb,var(--acc) 9%,#fff);border-radius:99px;padding:2px 10px}
+.go{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--petrol);opacity:.55;transition:opacity .18s,gap .18s}
+.go svg{width:14px;height:14px}
+.card:hover .go{opacity:1;gap:9px}
+.empty{display:none;text-align:center;color:var(--ink-soft);padding:30px 0;font-size:13px}
 
-/* GRID */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:16px}
+/* ---------- pie ---------- */
+footer{max-width:1080px;margin:10px auto 0;padding:18px 28px 30px;border-top:1px solid var(--line);
+       display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+       font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft)}
 
-/* CARD — bordes dorados de la A, limpieza de la C */
-.card{
-  background:var(--white);
-  border:1px solid var(--gold-line);
-  border-radius:var(--radius);
-  padding:1.4rem 1.3rem;
-  text-decoration:none;color:inherit;
-  display:flex;flex-direction:column;gap:12px;
-  box-shadow:var(--shadow-sm);
-  position:relative;overflow:hidden;
-  transition:box-shadow .2s,transform .18s,border-color .2s;
-}
-.card::before{
-  content:'';position:absolute;top:0;left:0;right:0;height:3px;
-  background:var(--acc);
-  border-radius:var(--radius) var(--radius) 0 0;
-}
-.card:hover{box-shadow:var(--shadow-lg);transform:translateY(-3px);border-color:var(--gold-pale)}
-.card:hover .arrow{background:var(--gray-800);transform:rotate(-45deg)}
-.card:hover .arrow svg{stroke:white}
-
-.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-.card-icon{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.card-icon svg{width:22px;height:22px}
-.arrow{
-  width:30px;height:30px;border-radius:50%;
-  background:var(--cream-2);
-  display:flex;align-items:center;justify-content:center;flex-shrink:0;
-  transition:background .2s,transform .2s;
-}
-.arrow svg{width:13px;height:13px;transition:stroke .2s}
-
-.card-title{font-family:'Montserrat',sans-serif;font-size:15px;font-weight:700;color:var(--gray-800);line-height:1.3}
-.card-desc{font-size:13px;color:var(--gray-600);line-height:1.6}
-.card-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--gold-line)}
-.badge{font-family:'Montserrat',sans-serif;font-size:9px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;padding:3px 10px;border-radius:99px}
-
-/* FOOTER */
-.footer-wrap{
-  max-width:900px;margin:2.5rem auto 0;
-  padding:1.5rem 2rem 2.5rem;
-  border-top:1px solid var(--gold-line);
-  display:flex;align-items:center;justify-content:space-between;
-}
-.footer-brand{display:flex;align-items:center;gap:8px}
-.footer-dot{width:7px;height:7px;border-radius:50%;background:var(--gold)}
-.footer-text{font-family:'Montserrat',sans-serif;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--gray-400);text-transform:uppercase}
-.footer-right{font-size:11px;color:var(--gray-400)}
-
-@media(max-width:560px){
-  .divider,.header-right{display:none}
-  .header{padding:0 1rem;height:58px}
-  .main{padding:1.5rem 1rem 0}
-  .grid{grid-template-columns:1fr}
-  .footer-wrap{padding:1.5rem 1rem 2rem;flex-direction:column;gap:8px}
+@media(max-width:600px){
+  .top{padding:16px} .meta{display:none} .brand h1{font-size:18px} .logo img{height:34px}
+  main{padding:18px 14px 6px} .grid{grid-template-columns:1fr} footer{padding:16px 14px 24px}
 }
 </style>
 </head>
 <body>
 
-<!-- HEADER limpio (de la C) con banda dorada (de la A) -->
-<header class="header">
-  <div class="brand">
-    <div class="logo-box">
-      <img src="data:image/jpeg;base64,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" alt="Petrosar S.A.">
+<header>
+  <div class="top">
+    <div class="brand">
+      <div class="logo"><img src="data:image/jpeg;base64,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" alt="Petrosar S.A."></div>
+      <div>
+        <h1>Panel de Gestión</h1>
+        <p>Red Petrosar · módulos del sistema</p>
+      </div>
     </div>
-    <div class="divider"></div>
-    <div class="tagline">Panel de Gestión Corporativa</div>
-  </div>
-  <div class="header-right">
-    <div class="date-str" id="fecha"></div>
-    <div class="status"><span class="live-dot"></span> Sistema operativo</div>
+    <div class="meta">
+      <div class="d" id="fecha"></div>
+      <div class="s"><i></i>Sistema operativo</div>
+    </div>
   </div>
 </header>
 
-<main class="main">
-  <div class="section-label">Módulos del sistema</div>
-  <div class="grid">
-
-    <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/" target="_blank" style="--acc:#cc1c1c;--acc-bg:#fdf0f0;--acc-tc:#a01515;--acc-bd:#f5c0c0;">
-      <div class="card-top">
-        <div class="card-icon" style="background:var(--acc-bg)"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke="#cc1c1c"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
-        <div class="arrow">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#b8a070" stroke-width="2.2"><path d="M7 17L17 7M7 7h10v10"/></svg>
-        </div>
-      </div>
-      <div class="card-title">Inicio — Red de Estaciones</div>
-      <div class="card-desc">Portal principal con el mapa e índice completo de la red Petrosar.</div>
-      <div class="card-foot">
-        <span class="badge" style="background:var(--acc-bg);color:var(--acc-tc);border:1px solid var(--acc-bd)">Principal</span>
-      </div>
-    </a>
-    <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/flota_petrosar_v6.html" target="_blank" style="--acc:#0d9488;--acc-bg:#f0fdfa;--acc-tc:#0f766e;--acc-bd:#99f6e4;">
-      <div class="card-top">
-        <div class="card-icon" style="background:var(--acc-bg)"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke="#0d9488"><rect x="1" y="10" width="15" height="10" rx="1.5"/><path d="M16 13.5h3.5l3 3V20h-6.5"/><line x1="1" y1="15.5" x2="16" y2="15.5"/><circle cx="5.5" cy="20.5" r="1.8"/><circle cx="18.5" cy="20.5" r="1.8"/></svg></div>
-        <div class="arrow">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#b8a070" stroke-width="2.2"><path d="M7 17L17 7M7 7h10v10"/></svg>
-        </div>
-      </div>
-      <div class="card-title">Flota Petrosar</div>
-      <div class="card-desc">Control y seguimiento de la flota de vehículos y unidades de transporte.</div>
-      <div class="card-foot">
-        <span class="badge" style="background:var(--acc-bg);color:var(--acc-tc);border:1px solid var(--acc-bd)">Logística</span>
-      </div>
-    </a>
-    <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/dashboard_lts_cd.html" target="_blank" style="--acc:#2563eb;--acc-bg:#eff6ff;--acc-tc:#1d4ed8;--acc-bd:#bfdbfe;">
-      <div class="card-top">
-        <div class="card-icon" style="background:var(--acc-bg)"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke="#2563eb"><path d="M3 3v18h18"/><polyline points="7 16 11 12 15 16 20 11"/></svg></div>
-        <div class="arrow">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#b8a070" stroke-width="2.2"><path d="M7 17L17 7M7 7h10v10"/></svg>
-        </div>
-      </div>
-      <div class="card-title">Dashboard Litros — Estación Cerro Dragón</div>
-      <div class="card-desc">Indicadores y métricas de litros cargados en Cerro Dragón.</div>
-      <div class="card-foot">
-        <span class="badge" style="background:var(--acc-bg);color:var(--acc-tc);border:1px solid var(--acc-bd)">Operaciones</span>
-      </div>
-    </a>
-    <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/index.html#despachos" target="_blank" style="--acc:#d97706;--acc-bg:#fffbeb;--acc-tc:#92400e;--acc-bd:#fde68a;">
-      <div class="card-top">
-        <div class="card-icon" style="background:var(--acc-bg)"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke="#d97706"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
-        <div class="arrow">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#b8a070" stroke-width="2.2"><path d="M7 17L17 7M7 7h10v10"/></svg>
-        </div>
-      </div>
-      <div class="card-title">10 Mejores Clientes por Estación</div>
-      <div class="card-desc">Control de despachos y ventas de combustible por estación.</div>
-      <div class="card-foot">
-        <span class="badge" style="background:var(--acc-bg);color:var(--acc-tc);border:1px solid var(--acc-bd)">Operaciones</span>
-      </div>
-    </a>
-    <a class="card" href="https://petrosar-estaciones.github.io/petrosar-dashboard-platos/" target="_blank" style="--acc:#2563eb;--acc-bg:#eff6ff;--acc-tc:#1d4ed8;--acc-bd:#bfdbfe;">
-      <div class="card-top">
-        <div class="card-icon" style="background:var(--acc-bg)"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke="#2563eb"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M3 12h4M17 12h4M12 17v4"/><path d="M8 8l8 8M16 8l-8 8"/></svg></div>
-        <div class="arrow">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#b8a070" stroke-width="2.2"><path d="M7 17L17 7M7 7h10v10"/></svg>
-        </div>
-      </div>
-      <div class="card-title">Dashboard Platos</div>
-      <div class="card-desc">Resumen comparativo de platos principales.</div>
-      <div class="card-foot">
-        <span class="badge" style="background:var(--acc-bg);color:var(--acc-tc);border:1px solid var(--acc-bd)">Servicios</span>
-      </div>
-    </a>
-    <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/resumen_facturacion_combustible.html" target="_blank" style="--acc:#7c3aed;--acc-bg:#f5f3ff;--acc-tc:#6d28d9;--acc-bd:#ddd6fe;">
-      <div class="card-top">
-        <div class="card-icon" style="background:var(--acc-bg)"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke="#7c3aed"><path d="M6 2h9l3 3v17H6z"/><path d="M15 2v3h3"/><line x1="9" y1="10" x2="15" y2="10"/><line x1="9" y1="14" x2="15" y2="14"/><line x1="9" y1="18" x2="13" y2="18"/></svg></div>
-        <div class="arrow">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#b8a070" stroke-width="2.2"><path d="M7 17L17 7M7 7h10v10"/></svg>
-        </div>
-      </div>
-      <div class="card-title">Facturación de Combustible</div>
-      <div class="card-desc">Resumen de ventas, litros y facturación por estación y mes.</div>
-      <div class="card-foot">
-        <span class="badge" style="background:var(--acc-bg);color:var(--acc-tc);border:1px solid var(--acc-bd)">Facturación</span>
-      </div>
-    </a>
-    <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/compras_combustible" target="_blank" style="--acc:#16a34a;--acc-bg:#f0fdf4;--acc-tc:#15803d;--acc-bd:#bbf7d0;">
-      <div class="card-top">
-        <div class="card-icon" style="background:var(--acc-bg)"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke="#16a34a"><circle cx="9" cy="21" r="1.5"/><circle cx="18" cy="21" r="1.5"/><path d="M1 2h3l2.6 12.6a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L21 6H5.2"/></svg></div>
-        <div class="arrow">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#b8a070" stroke-width="2.2"><path d="M7 17L17 7M7 7h10v10"/></svg>
-        </div>
-      </div>
-      <div class="card-title">Compras de Combustible</div>
-      <div class="card-desc">Compras mensuales de combustible a PAE.</div>
-      <div class="card-foot">
-        <span class="badge" style="background:var(--acc-bg);color:var(--acc-tc);border:1px solid var(--acc-bd)">Compras</span>
-      </div>
-    </a>
+<main>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Buscar módulo… (ej: precios, flota, facturación)" autocomplete="off">
   </div>
+
+  <section class="sec">
+    <div class="sec-h"><span>Operaciones</span><i></i><em>3</em></div>
+    <div class="grid">
+      <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/" target="_blank" rel="noopener" style="--acc:#cc1c1c">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#cc1c1c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
+        <div class="txt"><h3>Inicio — Red de Estaciones</h3><p>Portal principal con el mapa e índice completo de la red Petrosar.</p></div>
+        <div class="foot"><span class="tag">Principal</span><span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/dashboard_lts_cd.html" target="_blank" rel="noopener" style="--acc:#2563eb">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><polyline points="7 15 11 11 14 14 20 8"/></svg></div>
+        <div class="txt"><h3>Dashboard Litros — Cerro Dragón</h3><p>Indicadores y métricas de litros cargados en Cerro Dragón.</p></div>
+        <div class="foot"><span class="tag">Operaciones</span><span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/index.html#despachos" target="_blank" rel="noopener" style="--acc:#d97706">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <div class="txt"><h3>10 Mejores Clientes por Estación</h3><p>Control de despachos y ventas de combustible por estación.</p></div>
+        <div class="foot"><span class="tag">Operaciones</span><span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><span>Combustible · precios, compras y facturación</span><i></i><em>3</em></div>
+    <div class="grid">
+      <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/costo_camiones" target="_blank" rel="noopener" style="--acc:#0E3F45">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#0E3F45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><line x1="3" y1="21" x2="16" y2="21"/><rect x="7" y="6" width="5" height="4" rx=".8"/><path d="M15 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></div>
+        <div class="txt"><h3>Precios de Combustible</h3><p>Costo de camiones e historial de precios de compra y venta · Revendedor y Bandera Axion.</p></div>
+        <div class="foot"><span class="tag">Precios</span><span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/compras_combustible" target="_blank" rel="noopener" style="--acc:#16a34a">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M1 3h3l2.6 11.6a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L21 7H5.2"/></svg></div>
+        <div class="txt"><h3>Compras de Combustible</h3><p>Compras mensuales de combustible a PAE.</p></div>
+        <div class="foot"><span class="tag">Compras</span><span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/resumen_facturacion_combustible.html" target="_blank" rel="noopener" style="--acc:#7c3aed">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l3 3v17l-2.5-1.5L13 22l-2.5-1.5L8 22l-2-1.5z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg></div>
+        <div class="txt"><h3>Facturación de Combustible</h3><p>Resumen de ventas, litros y facturación por estación y mes.</p></div>
+        <div class="foot"><span class="tag">Facturación</span><span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="sec-h"><span>Logística y servicios</span><i></i><em>2</em></div>
+    <div class="grid">
+      <a class="card" href="https://petrosar-estaciones.github.io/RED_PETROSAR/flota_petrosar_v6.html" target="_blank" rel="noopener" style="--acc:#0d9488">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="7" width="14" height="10" rx="1.5"/><path d="M15 10h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="1.8"/><circle cx="18" cy="18.5" r="1.8"/></svg></div>
+        <div class="txt"><h3>Flota Petrosar</h3><p>Control y seguimiento de la flota de vehículos y unidades de transporte.</p></div>
+        <div class="foot"><span class="tag">Logística</span><span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+      <a class="card" href="https://petrosar-estaciones.github.io/petrosar-dashboard-platos/" target="_blank" rel="noopener" style="--acc:#2563eb">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg></div>
+        <div class="txt"><h3>Dashboard Platos</h3><p>Resumen comparativo de platos principales.</p></div>
+        <div class="foot"><span class="tag">Servicios</span><span class="go">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+      </a>
+    </div>
+  </section>
+  <div class="empty" id="empty">No hay módulos que coincidan con la búsqueda.</div>
 </main>
 
-<div class="footer-wrap">
-  <div class="footer-brand">
-    <div class="footer-dot"></div>
-    <span class="footer-text">Petrosar S.A. &copy; <span id="anio"></span></span>
-  </div>
-  <div class="footer-right" id="footer-date"></div>
-</div>
+<footer>
+  <span>PETROSAR S.A. © <span id="anio"></span></span>
+  <span>8 módulos</span>
+</footer>
 
 <script>
   const now = new Date();
-  const yr = now.getFullYear();
   const dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
   const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-  const ds = dias[now.getDay()] + ' ' + now.getDate() + ' de ' + meses[now.getMonth()] + ' de ' + yr;
-  document.getElementById('fecha').textContent = ds;
-  document.getElementById('footer-date').textContent = ds;
-  document.getElementById('anio').textContent = yr;
+  document.getElementById('fecha').textContent = dias[now.getDay()] + ' ' + now.getDate() + ' de ' + meses[now.getMonth()] + ' de ' + now.getFullYear();
+  document.getElementById('anio').textContent = now.getFullYear();
+
+  // buscador: filtra tarjetas y oculta secciones vacías
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  document.getElementById('q').addEventListener('input', e => {
+    const q = norm(e.target.value.trim());
+    let vis = 0;
+    document.querySelectorAll('.sec').forEach(sec => {
+      let n = 0;
+      sec.querySelectorAll('.card').forEach(c => {
+        const ok = !q || norm(c.textContent).includes(q);
+        c.style.display = ok ? '' : 'none'; if (ok) n++;
+      });
+      sec.style.display = n ? '' : 'none'; vis += n;
+    });
+    document.getElementById('empty').style.display = vis ? 'none' : 'block';
+  });
 </script>
 </body>
 </html>
