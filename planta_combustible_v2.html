@@ -250,7 +250,7 @@ function Stat({label,value,unit="L",color,idx=0}){
 /* ══ MÓDULO PLANTA GRANEL ════════════════════════════════════════════════ */
 /* ── LECTURA DE REMITOS POR FOTO ─────────────────────────────────────────── */
 // URL /exec del proyecto de Apps Script "OCR Remitos Planta" (aparte del de producción)
-const OCR_URL="PEGAR_ACA_LA_URL_DEL_SCRIPT_OCR";
+const OCR_URL="https://script.google.com/macros/s/AKfycbyTjB9b1F5Mn9UHt9ljjSBMQ6Xxu92P1A8WlfXKqD5SpLvqj0Mop68uHdnz67Sl4X-17Q/exec";
 
 // Achica la foto (máx. 2000 px) y la pasa a JPEG base64 para mandarla más rápido
 function comprimirImagen(file,maxLado=2000,calidad=0.85){
@@ -303,10 +303,50 @@ function porEtiqueta(lineas,reEtq,reVal){
   return null;
 }
 
+// Regla de Brenda: si dice Quantium (o Agro Quantium) o Euro va a Euro (Tk2); cualquier otro gasoil va a Tk1
+const tanqueDeProducto=l=>/QUANTIUM|\bEURO\b/.test(l)?"tk2":/GAS\s*-?\s*OIL|GASOIL|DIESEL|GRADO\s*[23]|\bG\s?[23]\b|ULTRA|X\s?10|PREMIUM|INFINIA/.test(l)?"tk1":null;
+
+// Factura de PAE: trae el N° de factura, el remito al que corresponde y los litros que se cargan (columna "Cantidad", en m3)
+const esFacturaTexto=T=>/\bFACTURA\s*:?\s*\d{4,5}\s*-\s*\d{6,8}/.test(T)&&/CANT\.?\s*CARGADA|C\.?A\.?E\.?\s*N/.test(T)&&!/NO\s+VALIDO\s+COMO\s+FACTURA/.test(T);
+function interpretarFactura(T,lineas){
+  const campos={ref:"RTO"}, notas=[];
+  if(/PAN\s*AMERICAN|\bAXION\b/.test(T)) campos.proveedor="PAE";
+  else if(/ENERGIA\s+DE\s+LA\s+CUENCA/.test(T)) campos.proveedor="ENERGIA DE LA CUENCA";
+  const mF=T.match(/\bFACTURA\s*:?\s*(\d{4,5})\s*-\s*(\d{6,8})/);
+  campos.factura=mF[1].padStart(4,"0")+"-"+mF[2].padStart(8,"0");
+  const mR=T.match(/REMITO\s*:?\s*\d{4,5}\s*[R\-]?\s*(\d{6,8})/);
+  if(mR) campos.comp=String(parseInt(mR[1],10)); else notas.push("No encontré en la factura el número de remito.");
+  const mP=T.match(/PEDIDO\s*:?\s*(\d{5,9})/);
+  if(mP) campos.pedido=mP[1];
+  const mFe=T.match(/EMISION\s*:?\s*(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/)||T.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d{2})\b/);
+  if(mFe) campos.fecha=`${mFe[3]}-${mFe[2].padStart(2,"0")}-${mFe[1].padStart(2,"0")}`;
+  // Productos en el orden de la factura
+  const prods=[]; let enDetalle=false;
+  for(const l of lineas){
+    if(/DESCRIPCION/.test(l)) enDetalle=true;
+    if(!enDetalle) continue;
+    if(/CANT\.?\s*CARGADA|CANTIDAD|PRECIO|ITC|CO2|ENTREGA\s*:/.test(l)) continue;
+    const tk=tanqueDeProducto(l); if(tk) prods.push(tk);
+  }
+  // Litros: los valores en m3 (36,178 M3) que siguen a la etiqueta "Cantidad" (no "Cant. Cargada")
+  const reM3=/\b(\d{1,3}),(\d{3})\s*M3/g;
+  const iCant=T.search(/\bCANTIDAD\b/);
+  let vals=[...T.slice(iCant>=0?iCant:0).matchAll(reM3)].map(m=>Math.round(parseFloat(m[1]+"."+m[2])*1000));
+  if(!vals.length) vals=[...T.matchAll(reM3)].map(m=>Math.round(parseFloat(m[1]+"."+m[2])*1000));
+  const n=Math.max(prods.length,1);
+  const usar=vals.slice(0,n);
+  if(!prods.length&&usar.length) notas.push(`Leí ${usar[0].toLocaleString("es-AR")} L pero no el producto: cargalos en el tanque que corresponda.`);
+  prods.forEach((tk,i)=>{ if(usar[i]) campos[tk]=String((parseInt(campos[tk]||"0",10))+usar[i]); });
+  if(prods.length>1) notas.push("La factura tiene más de un producto: revisá los litros de cada tanque.");
+  if(!usar.length) notas.push("No encontré los litros en la factura.");
+  return {campos,notas,tipoDoc:"factura"};
+}
+
 // Convierte el texto leído en campos del formulario. Devuelve {campos, notas}
 function interpretarRemito(texto,listas){
   const T=sinAcentos(texto);
   const lineas=T.split(/\n+/).map(l=>l.trim()).filter(Boolean);
+  if(esFacturaTexto(T)) return interpretarFactura(T,lineas);
   const campos={}, notas=[];
   const enLista=(lista,re)=>{ // primer elemento de la lista que aparece en el texto
     let mejor=null;
@@ -329,8 +369,11 @@ function interpretarRemito(texto,listas){
   if(/PAN\s*AMERICAN|\bP\.?A\.?E\.?\b|\bAXION\b/.test(T)) proveedor="PAE";
   else if(/ENERGIA\s+DE\s+LA\s+CUENCA/.test(T)) proveedor="ENERGIA DE LA CUENCA";
 
-  // Tipo: despacho propio si figura Petrosar con un chofer o interno nuestro
-  const esPS=/PETROSAR/.test(T)&&(chofer||interno);
+  // Nota de Recepción propia (talonario de Petrosar Cerro Dragón): siempre es un despacho PS
+  const esNotaRec=/NOTA\s+DE\s+RECEPCI/.test(T);
+  const esNotaPropia=esNotaRec&&/PETRO\s*SAR|CERRO\s+DRAGON/.test(T);
+  // Tipo: despacho propio si figura Petrosar con un chofer o interno nuestro, o si es nuestra nota de recepción
+  const esPS=(/PETROSAR/.test(T)&&(chofer||interno))||esNotaPropia;
   campos.ref=esPS?"PS":"RTO";
   if(!esPS&&/\bFACTURA\b/.test(T)&&!/\bREMITO\b/.test(T)) campos.ref="FAC";
 
@@ -339,6 +382,12 @@ function interpretarRemito(texto,listas){
   const aISO=m=>{if(!m)return null;let[,d,mo,y]=m;y=y.length===2?"20"+y:y;const dd=+d,mm=+mo,yy=+y;if(dd<1||dd>31||mm<1||mm>12||yy<2024||yy>2030)return null;return `${yy}-${String(mm).padStart(2,"0")}-${String(dd).padStart(2,"0")}`;};
   let fecha=aISO(porEtiqueta(lineas,/\bFECHA\b/,reF));
   if(!fecha){ for(const l of lineas){ const f=aISO(l.match(reF)); if(f){fecha=f;break;} } }
+  let anioFecha=null;
+  if(!fecha){ // formato de la nota: "15 de 12 de 20 26" (la fecha va escrita a mano)
+    const m=T.match(/\b(\d{1,2})[\s.]*DE[\s.]*(\d{1,2})(?:[\s.]*DE[\s.]*(?:20[\s.]*)?(\d{2}))?\b/);
+    if(m){ const y=m[3]||String(new Date().getFullYear()).slice(2); fecha=aISO([null,m[1],m[2],y]); if(fecha&&!m[3]) notas.push("No leí el año de la fecha: puse el año actual."); }
+  }
+  if(fecha) anioFecha=+fecha.slice(0,4);
   if(fecha) campos.fecha=fecha;
 
   // Comprobantes: formato punto de venta - número (0001-00008773)
@@ -352,8 +401,10 @@ function interpretarRemito(texto,listas){
     const todos=[...T.matchAll(new RegExp(reNro.source,"g"))];
     mRem=todos.find(m=>!mFac||fmtFac(m)!==fmtFac(mFac))||null;
   }
-  if(mRem) campos.comp=String(parseInt(mRem[2],10));
-  else{ const m2=porEtiqueta(lineas,/\b(REMITO|COMPROBANTE)\b/,/N?[°ºO]?\s*(\d{4,8})\b/); if(m2) campos.comp=String(parseInt(m2[1],10)); }
+  const mNota=esNotaRec?porEtiqueta(lineas,/NOTA\s+DE\s+RECEPCI\w*/,/^[^0-9]{0,6}0*(\d{4,8})\b/):null;
+  if(mNota) campos.comp=String(parseInt(mNota[1],10));
+  else if(mRem) campos.comp=String(parseInt(mRem[2],10));
+  else if(!esNotaRec){ const m2=porEtiqueta(lineas,/\b(REMITO|COMPROBANTE)\b/,/N?[°ºO]?\s*(\d{4,8})\b/); if(m2) campos.comp=String(parseInt(m2[1],10)); }
 
   // N° de pedido
   const mPed=porEtiqueta(lineas,/\b(PEDIDO|PED\.|ORDEN\s+DE\s+(COMPRA|ENTREGA|CARGA)|O\.?\s?C\.?)\b/,/\b(\d{5,9})\b/);
@@ -361,20 +412,38 @@ function interpretarRemito(texto,listas){
 
   // Litros por producto → tanque (Gasoil → Tk1, Euro → Tk2)
   const reCant=/\b\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,3})?\b|\b\d{3,6}(?:[.,]\d{1,3})?\b/g;
-  const producto=l=>/EURO|ULTRA|GRADO\s*3|\bG\s?3\b|QUANTIUM|X\s?10|PREMIUM|INFINIA/.test(l)?"tk2":/GAS\s*-?\s*OIL|GASOIL|DIESEL|GRADO\s*2|\bG\s?2\b/.test(l)?"tk1":null;
+  const producto=tanqueDeProducto;
   const limpiar=l=>l.replace(/\b\d{2}-\d{8}-\d\b/g," ").replace(new RegExp(reNro.source,"g")," ").replace(/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b/g," ").replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g," ");
   const cantidades=l=>{ // de mayor a menor: el volumen suele ser el número más grande de la línea
     const enM3=/\bM3\b|M³/.test(l);
     return (limpiar(l).match(reCant)||[]).map(numLitros).map(v=>enM3&&v<60?Math.round(v*1000):v).filter(v=>v>=100&&v<=45000).sort((a,b)=>b-a);
   };
   const litros={tk1:0,tk2:0}, otros=[];
-  lineas.forEach((l,i)=>{
+  if(esNotaRec){
+    // En la nota los productos vienen impresos (Nafta, Kerosene, Gas-Oil, Euro, JP1) y los litros a mano al costado.
+    // Solo asigno el tanque si el número quedó en la misma línea que su producto; si no, aviso para que lo elijas.
+    const impresa=/TEL|FAX|RUTA|\bKM\b|IMPRIMIO|FORMS|\bDEL\s+N|E-?MAIL|RECEPCI|REMITO|VALE/;
+    const vistos=[];
+    lineas.forEach(l=>{
+      if(impresa.test(l)) return;
+      cantidades(l).forEach(v=>{
+        if(anioFecha&&Math.round(v)===anioFecha) return;
+        if(campos.comp&&String(Math.round(v))===campos.comp) return;
+        const tk=producto(l);
+        if(tk&&!litros[tk]) litros[tk]=Math.round(v); else vistos.push(Math.round(v));
+      });
+    });
+    if(!litros.tk1&&!litros.tk2&&vistos.length){
+      notas.push(`Leí ${[...new Set(vistos)].map(v=>v.toLocaleString("es-AR")).join(" / ")} L pero no a qué producto corresponde${vistos.length>1?"n":""}: cargalos en el tanque que corresponda.`);
+    }
+  }
+  if(!esNotaRec) lineas.forEach((l,i)=>{
     const tk=producto(l); if(!tk) return;
     let cs=cantidades(l);
     if(!cs.length&&i+1<lineas.length&&!producto(lineas[i+1])) cs=cantidades(lineas[i+1]);
     if(cs.length){ if(!litros[tk]) litros[tk]=Math.round(cs[0]); if(cs.length>1) otros.push(...cs.slice(1)); }
   });
-  if(!litros.tk1&&!litros.tk2){
+  if(!esNotaRec&&!litros.tk1&&!litros.tk2){
     const mL=porEtiqueta(lineas.map(limpiar),/\b(LITROS|LTS\.?|CANTIDAD|VOLUMEN|TOTAL)\b/,reCant);
     const v=mL?numLitros(mL[0]):0;
     if(v>=100&&v<=45000){
@@ -387,15 +456,20 @@ function interpretarRemito(texto,listas){
   if(otros.length) notas.push("Otros volúmenes que vi en la foto: "+[...new Set(otros.map(v=>Math.round(v)))].map(v=>v.toLocaleString("es-AR")).join(", ")+" L.");
 
   if(campos.ref==="PS"){
-    const rec=enLista((listas.CLIENTES||[]).filter(c=>c!=="PAE"||!proveedor),T);
+    // Equivalencias de equipos escritos en la nota → nombre en la app
+    const ALIAS=[[/\bDTO\.?\s*8\b/,"RESERO"]];
+    let rec=enLista((listas.CLIENTES||[]).filter(c=>c!=="PAE"||!proveedor),T);
+    if(!rec){ const a=ALIAS.find(([re,v])=>re.test(T)&&(listas.CLIENTES||[]).includes(v)); if(a) rec=a[1]; }
     if(rec) campos.receptor=rec;
     const des=enLista(listas.DESTINOS,T);
     if(des) campos.destino=des; else if(rec&&(listas.DESTINOS||[]).includes(rec)) campos.destino=rec;
     if(chofer) campos.chofer=chofer;
     if(interno) campos.interno=interno;
+    if(esNotaPropia&&!chofer&&!interno) notas.push("La nota no trae chofer ni interno: completalos.");
   } else if(proveedor) campos.proveedor=proveedor;
 
-  if(!campos.comp) notas.push("No encontré el número de remito.");
+  if(!campos.comp) notas.push(esNotaRec?"No encontré el número de la nota.":"No encontré el número de remito.");
+  if(campos.ref==="RTO"&&campos.proveedor==="PAE"&&(campos.tk1||campos.tk2)) notas.push("Estos son los litros del remito. Cuando llegue la factura, sacale foto y se reemplazan por los de la factura.");
   if(!campos.tk1&&!campos.tk2&&!notas.some(n=>n.startsWith("Leí"))) notas.push("No encontré los litros.");
   return {campos,notas};
 }
@@ -454,7 +528,24 @@ function PlantaGranel({showToast}){
       const {base64,preview}=await comprimirImagen(file);
       setOcr(o=>({...o,preview}));
       const data=await leerFotoOCR(base64);
-      const {campos,notas}=interpretarRemito(data.texto||"",listas);
+      const {campos,notas,tipoDoc}=interpretarRemito(data.texto||"",listas);
+      if(tipoDoc==="factura"){
+        // Factura: busca el ingreso de ese remito y le completa N° de factura y litros de la factura
+        const previo=campos.comp&&movs.find(m=>m.ref!=="PS"&&String(m.comp)===String(campos.comp));
+        if(previo){
+          const tks=["tk1","tk2","tk3"].filter(k=>campos[k]);
+          const nuevo={...previo,distribucion:{},factura:campos.factura};
+          if(tks.length){ ["tk1","tk2","tk3"].forEach(k=>{nuevo[k]=campos[k]||"0";}); }
+          if(!previo.pedido&&campos.pedido) nuevo.pedido=campos.pedido;
+          const cambios=["tk1","tk2","tk3"].filter(k=>String(parseFloat(previo[k])||0)!==String(parseFloat(nuevo[k])||0)).map(k=>`${k.toUpperCase()} ${(parseFloat(previo[k])||0).toLocaleString("es-AR")} → ${(parseFloat(nuevo[k])||0).toLocaleString("es-AR")} L`);
+          notas.unshift(`Encontré el remito ${previo.comp} del ${previo.fecha}: le puse la factura ${campos.factura}${cambios.length?" y los litros de la factura ("+cambios.join(", ")+")":" (los litros ya coincidían)"}. Tocá Guardar para actualizarlo.`);
+          if(previo.factura&&previo.factura!==campos.factura) notas.push(`Ese remito tenía cargada la factura ${previo.factura}.`);
+          setEditId(previo.id); setForm(nuevo);
+          setOcr({estado:"listo",msg:"",preview,texto:data.texto||"",fotoUrl:data.fotoUrl||"",campos:["factura",...tks],notas});
+          return;
+        }
+        if(campos.comp) notas.unshift(`No encontré el remito ${campos.comp} cargado: queda como un ingreso nuevo con los datos de la factura.`);
+      }
       const nuevo={...ef(),...campos};
       if(!campos.fecha) notas.unshift("No leí la fecha: quedó la de hoy.");
       const dup=campos.comp&&movs.find(m=>String(m.comp)===String(campos.comp)&&m.ref===nuevo.ref);
@@ -597,7 +688,7 @@ function PlantaGranel({showToast}){
                       <summary style={{cursor:"pointer",color:P.blue}}>Ver texto leído</summary>
                       <pre style={{whiteSpace:"pre-wrap",fontSize:11,maxHeight:180,overflow:"auto",background:"#fff",padding:6,border:`1px solid ${P.border}`,borderRadius:4,marginTop:4}}>{ocr.texto}</pre>
                     </details>
-                    <button onClick={()=>{setForm(ef());setOcr(OCR_VACIO);}} style={{justifySelf:"start",background:"transparent",border:"none",color:P.inkL,fontSize:11,textDecoration:"underline",cursor:"pointer",padding:0}}>Descartar lo leído</button>
+                    <button onClick={()=>{setEditId(null);setForm(ef());setOcr(OCR_VACIO);}} style={{justifySelf:"start",background:"transparent",border:"none",color:P.inkL,fontSize:11,textDecoration:"underline",cursor:"pointer",padding:0}}>Descartar lo leído</button>
                   </div>
                 )}
               </div>
