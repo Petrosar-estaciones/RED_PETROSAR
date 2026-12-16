@@ -1065,7 +1065,8 @@ function App(){
     {key:"VH", nombre:"Valle Hermoso",     color:"#8b5cf6"},
     {key:"CD", nombre:"Estación CD",       color:"#20c0a0"},
   ];
-  const PC_COLOR_PROPIO="#1a5fa8", PC_COLOR_CLIENTES="#e8a020";
+  const PC_COLOR_PROPIO="#f5c400", PC_COLOR_CLIENTES="#9ca3af"; // Petrosar amarillo, Clientes gris
+  const PC_TXT_PROPIO="#b38600", PC_TXT_CLIENTES="#6b7280"; // tonos más oscuros para que los % se lean sobre blanco
 
   const fetchPcMes=React.useCallback((mes)=>{
     setPcCache(prev=>{
@@ -1656,11 +1657,11 @@ function App(){
                     )}
                     <div style={{display:"flex",justifyContent:"space-around",padding:"10px 0",borderTop:"1px solid #f1f5f9",marginTop:8}}>
                       <div style={{textAlign:"center"}}>
-                        <div style={{fontFamily:"'Bebas Neue'",fontSize:18,color:PC_COLOR_PROPIO}}>{pctPropio.toFixed(1)}%</div>
+                        <div style={{fontFamily:"'Bebas Neue'",fontSize:18,color:PC_TXT_PROPIO}}>{pctPropio.toFixed(1)}%</div>
                         <div style={{fontFamily:"'DM Mono'",fontSize:9,color:"#94a3b8"}}>{fmt(d.propio)} L</div>
                       </div>
                       <div style={{textAlign:"center"}}>
-                        <div style={{fontFamily:"'Bebas Neue'",fontSize:18,color:PC_COLOR_CLIENTES}}>{pctClientes.toFixed(1)}%</div>
+                        <div style={{fontFamily:"'Bebas Neue'",fontSize:18,color:PC_TXT_CLIENTES}}>{pctClientes.toFixed(1)}%</div>
                         <div style={{fontFamily:"'DM Mono'",fontSize:9,color:"#94a3b8"}}>{fmt(d.clientes)} L</div>
                       </div>
                     </div>
