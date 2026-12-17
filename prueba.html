@@ -419,15 +419,18 @@ async function fetchPlantaGranel(stockInicial, fechaCorte){
     const receptor=String(row[6]||"").toUpperCase();
     const destino=String(row[7]||"").toUpperCase();
     const fecha=String(row[1]||"");
+    // Descarga directa (bandera Axion): remito de PAE descargado en la Estación CD, no pasa por Planta
+    // Solo desde el 17/12/2026: el stock de Planta anterior queda como estaba
+    const esDirecta=esIngreso&&fecha.slice(0,10)>="2026-12-17"&&["ESTACION CD"].includes(destino.trim());
 
     // Stock propio de Planta: solo cuenta movimientos desde SU fecha de corte (si tiene una configurada).
     // (cada tanque respeta su propio corte si tiene uno fijo en CONFIG_FIJA)
-    const sg=esIngreso?1:-1;
+    const sg=esDirecta?0:(esIngreso?1:-1);
     if(_pasaDesdeLocal(fecha, corteTanque("PLANTAGRANEL","tk1",fechaCorte))) tk1+=sg*v1;
     if(_pasaDesdeLocal(fecha, corteTanque("PLANTAGRANEL","tk2",fechaCorte))) tk2+=sg*v2;
     if(_pasaDesdeLocal(fecha, corteTanque("PLANTAGRANEL","tk3",fechaCorte))) tk3+=sg*v3;
 
-    if(!esIngreso){
+    if(!esIngreso||esDirecta){
       // Detectar a qué estación fue el despacho y acumularlo como ingreso — pero
       // filtrado por la fecha de corte de ESA estación destino (no la de Planta):
       // si el envío es anterior al corte de esa estación, ya quedó absorbido en el
@@ -482,7 +485,7 @@ async function fetchPlantaGranel(stockInicial, fechaCorte){
       }
     }
 
-    if(total>0){
+    if(total>0&&!esDirecta){
       despachos.push({fecha,litros:total,cara:1,operacion:String(row[3]||""),receptor:String(row[6]||""),destino:String(row[7]||""),ref,v1,v2,v3});
     }
   });
