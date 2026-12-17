@@ -575,13 +575,17 @@ function PlantaGranel({showToast}){
         if(previo){
           const tks=["tk1","tk2","tk3"].filter(k=>campos[k]);
           const nuevo={...previo,distribucion:parseDist(previo.tanqueDestino),factura:campos.factura};
-          if(tks.length){ ["tk1","tk2","tk3"].forEach(k=>{nuevo[k]=campos[k]||"0";}); }
+          if(tks.length){
+            const n=v=>parseFloat(v)||0, fX=n(campos.tk1), fQ=n(campos.tk2)+n(campos.tk3), rX=n(previo.tk1), rQ=n(previo.tk2)+n(previo.tk3);
+            if(Math.abs(fX-rX)>=1||Math.abs(fQ-rQ)>=1) notas.push(`Revisá los litros: la foto de la factura dice Diesel X10 ${fX.toLocaleString("es-AR")} L y Quantium ${fQ.toLocaleString("es-AR")} L; el remito cargado tiene Diesel X10 ${rX.toLocaleString("es-AR")} L y Quantium ${rQ.toLocaleString("es-AR")} L. No cambié los litros.`);
+            else notas.push("Los litros de la factura coinciden con el remito.");
+          }
           if(!previo.pedido&&campos.pedido) nuevo.pedido=campos.pedido;
           const cambios=["tk1","tk2","tk3"].filter(k=>String(parseFloat(previo[k])||0)!==String(parseFloat(nuevo[k])||0)).map(k=>`${k.toUpperCase()} ${(parseFloat(previo[k])||0).toLocaleString("es-AR")} → ${(parseFloat(nuevo[k])||0).toLocaleString("es-AR")} L`);
-          notas.unshift(`Encontré el remito ${previo.comp} del ${previo.fecha}: le puse la factura ${campos.factura}${cambios.length?" y los litros de la factura ("+cambios.join(", ")+")":" (los litros ya coincidían)"}. Tocá Guardar para actualizarlo.`);
+          notas.unshift(`Encontré el remito ${previo.comp} del ${previo.fecha}: le puse la factura ${campos.factura}. Tocá Guardar para actualizarlo.`);
           if(previo.factura&&previo.factura!==campos.factura) notas.push(`Ese remito tenía cargada la factura ${previo.factura}.`);
           setEditId(previo.id); setForm(nuevo);
-          setOcr({estado:"listo",msg:"",preview,texto:data.texto||"",fotoUrl:data.fotoUrl||"",campos:["factura",...tks],notas});
+          setOcr({estado:"listo",msg:"",preview,texto:data.texto||"",fotoUrl:data.fotoUrl||"",campos:["factura"],notas});
           return;
         }
         if(campos.comp) notas.unshift(`No encontré el remito ${campos.comp} cargado: queda como un ingreso nuevo con los datos de la factura.`);
