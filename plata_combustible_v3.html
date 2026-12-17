@@ -195,6 +195,7 @@ const STOCK_FIJO_PLANTA={
 const DESCARGA_DIRECTA_DESDE="2026-12-17";
 const DESCARGA_DIRECTA=["ESTACION CD"];
 const esDescargaDirecta=m=>["RTO","FAC"].includes(m.ref)&&String(m.fecha||"").slice(0,10)>=DESCARGA_DIRECTA_DESDE&&DESCARGA_DIRECTA.includes(String(m.destino||"").toUpperCase().trim());
+const cdALitros=d=>{const n=k=>parseFloat((d||{})[k])||0;const e=n("tk1")+n("tk2"),g=n("tk3");return {tk1:g?String(g):"",tk2:e?String(e):"",tk3:""};};
 const parseDist=s=>{try{const o=JSON.parse(s||"{}");return o&&typeof o==="object"?o:{};}catch(e){return {};}};
 const TIPOS=[{val:"RTO",label:"RTO — Remito"},{val:"FAC",label:"FAC — Factura"},{val:"PS",label:"PS  — Despacho"}];
 
@@ -770,7 +771,7 @@ function PlantaGranel({showToast}){
                   </select>
                 </div>
                 <div><label style={lbl}>Descarga en</label>
-                  <select style={{...inp,...hl("destino"),fontWeight:DESCARGA_DIRECTA.includes(form.destino)?700:400}} value={DESCARGA_DIRECTA.includes(form.destino)?form.destino:""} onChange={e=>setForm({...form,destino:e.target.value,distribucion:{}})}>
+                  <select style={{...inp,...hl("destino"),fontWeight:DESCARGA_DIRECTA.includes(form.destino)?700:400}} value={DESCARGA_DIRECTA.includes(form.destino)?form.destino:""} onChange={e=>setForm({...form,destino:e.target.value,distribucion:{},tk1:"",tk2:"",tk3:""})}>
                     <option value="">PLANTA — Agro Axion (suma al stock de planta)</option>
                     <option value="ESTACION CD">ESTACIÓN CD — Bandera Axion (descarga directa)</option>
                   </select>
@@ -780,7 +781,7 @@ function PlantaGranel({showToast}){
                     <div style={{fontFamily:"'Barlow Condensed'",fontSize:10,fontWeight:700,letterSpacing:2,color:"#1a4878",textTransform:"uppercase",marginBottom:4}}>
                       Descarga en tanques de Estación CD
                     </div>
-                    <div style={{fontSize:11,color:P.inkM,marginBottom:8,lineHeight:1.35}}>No suma al stock de planta. En "Litros por tanque" cargá los litros del remito por producto: Gasoil Tk1 = Diesel X10, Euro Tk2 = Quantium.</div>
+                    <div style={{fontSize:11,color:P.inkM,marginBottom:8,lineHeight:1.35}}>No suma al stock de planta. Cargá los litros del remito una sola vez, en el tanque de CD donde se descargaron.</div>
                     {DESTINO_TANQUES[form.destino].map(tk=>(
                       <div key={tk.id} style={{display:"grid",gridTemplateColumns:"1fr 90px",gap:8,marginBottom:6,alignItems:"center"}}>
                         <label style={{...lbl,margin:0,color:P.inkM}}>CD {tk.label}</label>
@@ -788,17 +789,17 @@ function PlantaGranel({showToast}){
                           style={{...inp,borderColor:(form.distribucion[tk.id]||0)>0?"#1a4878":P.border,fontWeight:(form.distribucion[tk.id]||0)>0?700:400,textAlign:"right"}}
                           type="number" placeholder="0"
                           value={form.distribucion[tk.id]||""}
-                          onChange={e=>{const v=parseFloat(e.target.value)||0;setForm(f=>({...f,distribucion:{...f.distribucion,[tk.id]:v}}));}}
+                          onChange={e=>{const v=parseFloat(e.target.value)||0;setForm(f=>{const d={...f.distribucion,[tk.id]:v};return {...f,distribucion:d,...cdALitros(d)};});}}
                         />
                       </div>
                     ))}
                     {(()=>{
                       const totalDist=Object.values(form.distribucion||{}).reduce((a,b)=>a+(parseFloat(b)||0),0);
                       const totalTk=(parseFloat(form.tk1)||0)+(parseFloat(form.tk2)||0)+(parseFloat(form.tk3)||0);
-                      const diff=totalTk-totalDist;
-                      if(totalDist===0) return <div style={{fontSize:11,color:P.accent,textAlign:"right"}}>Falta decir en qué tanque de CD se descargó</div>;
-                      return <div style={{fontFamily:"'Barlow Condensed'",fontSize:12,fontWeight:700,color:Math.abs(diff)<1?P.green:P.accent,textAlign:"right",marginTop:4}}>
-                        {Math.abs(diff)<1?"✓ Distribución completa":`Diferencia: ${diff>0?"+":""}${diff.toFixed(0)} L`}
+                      if(totalDist===0) return <div style={{fontSize:11,color:P.accent,textAlign:"right"}}>Falta cargar los litros en los tanques de CD</div>;
+                      const L=cdALitros(form.distribucion);
+                      return <div style={{fontFamily:"'Barlow Condensed'",fontSize:12,fontWeight:700,color:P.green,textAlign:"right",marginTop:4}}>
+                        Total remito {fmt(totalDist)} L · Quantium {fmt(parseFloat(L.tk2)||0)} · Diesel X10 {fmt(parseFloat(L.tk1)||0)}
                       </div>;
                     })()}
                   </div>
@@ -865,7 +866,7 @@ function PlantaGranel({showToast}){
                   </div>
                 </React.Fragment>
               )}
-              <div style={{background:P.bg,border:`1px solid ${P.border}`,borderRadius:8,padding:"11px 13px"}}>
+              {!(esI&&DESCARGA_DIRECTA.includes(form.destino))&&(<div style={{background:P.bg,border:`1px solid ${P.border}`,borderRadius:8,padding:"11px 13px"}}>
                 <div style={{fontFamily:"'Barlow Condensed'",fontSize:10,fontWeight:700,letterSpacing:2,color:P.inkL,textTransform:"uppercase",marginBottom:9}}>Litros por tanque</div>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
                   {TANKS.map(tk=>(
@@ -876,7 +877,7 @@ function PlantaGranel({showToast}){
                   ))}
                 </div>
                 {fTot>0&&<div style={{fontFamily:"'Barlow Condensed'",fontSize:13,fontWeight:700,color:esI?P.green:P.accent,textAlign:"right",marginTop:7}}>{esI?"+":"−"}{fmt(fTot)} L</div>}
-              </div>
+              </div>)}
               <div><label style={lbl}>N° Factura</label><input style={{...inp,...hl("factura")}} placeholder="—" value={form.factura} onChange={e=>setForm({...form,factura:e.target.value})}/></div>
               <div style={{display:"flex",gap:8,paddingTop:2}}>
                 <button onClick={submit} style={{flex:1,background:esI?"#1a4878":P.accent,border:"none",borderRadius:7,color:"#fff",fontFamily:"'Barlow Condensed'",fontWeight:700,fontSize:14,letterSpacing:2,padding:"11px 0",cursor:"pointer",textTransform:"uppercase"}}>
