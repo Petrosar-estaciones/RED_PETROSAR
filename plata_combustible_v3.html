@@ -661,7 +661,7 @@ function PlantaGranel({showToast}){
 
     // AUTO-SYNC BASE CR: si el receptor/destino es BASE CR y hay litros Euro (Tk2+Tk3)
     const esBaseCR = (payload.receptor||"").toUpperCase().includes("BASE CR") || (payload.destino||"").toUpperCase().includes("BASE CR");
-    const litrosEuro = (parseFloat(payload.tk2)||0) + (parseFloat(payload.tk3)||0);
+    const litrosEuro = (parseFloat(payload.tk1)||0) + (parseFloat(payload.tk2)||0) + (parseFloat(payload.tk3)||0); // incluye Gasoil Tk1: Base CR tiene un solo tanque (Euro)
     if(!editId && esBaseCR && litrosEuro > 0 && mesCerradoCR(payload.fecha)){
       showToast(`✓ Planta OK — ingreso a Base CR NO registrado: ${fmtMesCR(payload.fecha.slice(0,7))} está cerrado`,"err",6000);
     } else if(!editId && esBaseCR && litrosEuro > 0){
