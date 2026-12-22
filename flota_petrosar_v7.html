@@ -483,6 +483,8 @@ let preciosHistorial = {};
 // Sector CD (Estación Cerro Dragón, bandera Axion): se valoriza con la hoja 'Precios Axion' del sheet rodados
 const SHEET_PRECIOS_AXION = 'Precios Axion';
 let preciosAxionHistorial = {};
+// Bandera Axion en CD rige desde diciembre 2026; antes, todo con precios generales
+const AXION_DESDE = '2026-12';
 let cachedDespachos  = null, cachedFrom = null, cachedTo = null;
 const FUENTES = {
   // TP: gid=0 — B=Fecha C=Litros D=Producto F=Patente G=Interno R=Cliente(col17)
@@ -885,8 +887,9 @@ async function cargarPreciosAxion(){
 
 // Precio Axion para un mes: el del mes, o el último mes anterior cargado. null si no hay ninguno.
 function preciosAxionPara(mesKey){
+  if(!mesKey || mesKey < AXION_DESDE) return null;
   if(preciosAxionHistorial[mesKey]) return {mes:mesKey, ...preciosAxionHistorial[mesKey]};
-  const prev = Object.keys(preciosAxionHistorial).filter(k=>k<=mesKey).sort();
+  const prev = Object.keys(preciosAxionHistorial).filter(k=>k>=AXION_DESDE && k<=mesKey).sort();
   if(!prev.length) return null;
   const k = prev[prev.length-1];
   return {mes:k, ...preciosAxionHistorial[k]};
@@ -1838,7 +1841,9 @@ async function cargarValorizacion(){
     } : {...precioGral};
   [['axEuro','pEuro'],['axGasoil','pGasoil'],['axImpEuro','pImpEuro'],['axImpGasoil','pImpGasoil'],['axCO2Euro','pCO2Euro'],['axCO2Gasoil','pCO2Gasoil'],['axVtaEuro','pVtaEuro'],['axVtaGasoil','pVtaGasoil']]
     .forEach(([id,k])=>{const el=document.getElementById(id); if(el) el.value=precioCD[k];});
-  let axTexto = 'Sin precios en la hoja Precios Axion: el sector CD usa los precios generales';
+  let axTexto = mesKey < AXION_DESDE
+    ? 'Antes de diciembre 2026 CD no era bandera Axion: se valoriza con los precios generales'
+    : 'Sin precios en la hoja Precios Axion: el sector CD usa los precios generales';
   if(ax){
     const [ay,am]=ax.mes.split('-');
     const n=new Date(+ay,+am-1,1).toLocaleString('es-AR',{month:'long',year:'numeric'});
@@ -1860,6 +1865,10 @@ async function cargarValorizacion(){
   const despPetrosar = despachos.filter(d=>d.punto!=='EESS CD'&&d.punto!=='CD');
   const despCD       = despachos.filter(d=>d.punto==='CD');
   const despEESS     = despachos.filter(d=>d.punto==='EESS CD');
+  // EESS CD: las cargas hechas en la estación CD (fuente DEBO CD) van a precios Axion;
+  // las de otros lugares (Base CR, Planta, estaciones remotas) siguen con los precios generales
+  const despEESSenCD = despEESS.filter(d=>d.fuente==='EESS CD');
+  const despEESSotras= despEESS.filter(d=>d.fuente!=='EESS CD');
 
   // ── Acumular por mes ──
   function acumMes(desp, calcVta=false, pr=precioGral){
@@ -1893,7 +1902,14 @@ async function cargarValorizacion(){
 
   const mesPetrosar = acumMes(despPetrosar, true);
   const mesCD       = acumMes(despCD, true, precioCD);
-  const mesEESS     = acumMes(despEESS, false);
+  const mesEESSenCD = acumMes(despEESSenCD, false, precioCD);
+  const mesEESSotras= acumMes(despEESSotras, false);
+  // Suma de las dos partes (para tarjeta y totales)
+  const mesEESS={};
+  [mesEESSenCD,mesEESSotras].forEach(src=>Object.entries(src).forEach(([k,m])=>{
+    if(!mesEESS[k]) mesEESS[k]={};
+    Object.keys(m).forEach(f=>mesEESS[k][f]=(mesEESS[k][f]||0)+m[f]);
+  }));
 
   const allKeys=[...new Set([...Object.keys(mesPetrosar),...Object.keys(mesCD),...Object.keys(mesEESS)])].sort();
   if(!allKeys.length){
@@ -1910,6 +1926,9 @@ async function cargarValorizacion(){
   const totP=totales(mesPetrosar);
   const totC=totales(mesCD);
   const totE=totales(mesEESS);
+  const totEenCD=totales(mesEESSenCD);
+  const totEotras=totales(mesEESSotras);
+  const otrasOrigen=[...new Set(despEESSotras.map(d=>d.fuente))].join(', ');
 
   // KPIs globales para el selector ccVal actual (para compatibilidad)
   const despFiltrados=filtrarCC(despachos,ccVal);
@@ -1919,7 +1938,7 @@ async function cargarValorizacion(){
   window._lastValData = {
     mesPetrosar, mesEESS, allKeys, from, to, ccVal,
     pEuro, pGasoil, pImpEuro, pImpGasoil, pCO2Euro, pCO2Gasoil, pVtaEuro, pVtaGasoil,
-    totP, totE, mesCD, totC, precioCD, axTexto
+    totP, totE, mesCD, totC, precioCD, axTexto, mesEESSenCD, mesEESSotras, totEenCD, totEotras
   };
 
   function mesNom(k){
@@ -2020,12 +2039,13 @@ async function cargarValorizacion(){
 
     <!-- Tabla CD bandera Axion -->
     <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#e4007c;text-transform:uppercase;margin-bottom:8px">Consumo Interno — CD (Bandera Axion)</div>
-    ${tablaValorizacion(mesCD, totC, 'CD — Valorización a Precios Axion', true, '#e4007c', {euro:['Quantium Diesel','b-quantium'], gasoil:['Diesel X10','b-x10']})}
+    ${tablaValorizacion(mesCD, totC, ax?'CD — Valorización a Precios Axion':'CD — Precios generales (Axion desde 12/2026)', true, ax?'#e4007c':'#1a5fa8', ax?{euro:['Quantium Diesel','b-quantium'], gasoil:['Diesel X10','b-x10']}:null)}
     <div style="font-size:11px;color:var(--muted);margin:-12px 0 16px">${axTexto}</div>
 
     <!-- Tabla EESS CD -->
     <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#0891b2;text-transform:uppercase;margin-bottom:8px">Consumo Interno — EESS CD</div>
-    ${tablaValorizacion(mesEESS, totE, 'EESS CD — Valorización al Costo de Compra', false, '#0891b2')}
+    ${tablaValorizacion(mesEESSenCD, totEenCD, ax?'EESS CD — Cargas en CD · Precios Axion':'EESS CD — Cargas en CD · Precios generales', false, ax?'#e4007c':'#0891b2', ax?{euro:['Quantium Diesel','b-quantium'], gasoil:['Diesel X10','b-x10']}:null)}
+    ${(totEotras.ltsEuro+totEotras.ltsGasoil)>0?tablaValorizacion(mesEESSotras, totEotras, 'EESS CD — Cargas fuera de CD ('+otrasOrigen+') · Precios generales', false, '#0891b2'):''}
 
     <div style="text-align:right;margin-top:4px">
       <button class="btn btn-ghost" style="font-size:11px;padding:4px 14px;height:auto" onclick="exportValorizacion()">⬇ Exportar Excel</button>
@@ -2316,11 +2336,11 @@ function exportValorizacion(){
   // ── Hoja 2: Valorización EESS CD ────────────────────────────────────
   const h2=['Mes','Producto','Litros','Neto Costo ($)','Imp. Interno ($)','CO2 ($)','Total Costo ($)'];
   const r2=[];
-  d.allKeys.forEach(k=>{
-    const m=d.mesEESS[k]; if(!m) return;
-    if(m.ltsEuro>0) r2.push([mesNom(k),'Euro Diesel',m.ltsEuro,m.costoNetoEuro,m.costoImpEuro,m.costoCO2Euro,m.costoNetoEuro+m.costoImpEuro+m.costoCO2Euro]);
-    if(m.ltsGasoil>0) r2.push([mesNom(k),'Gasoil',m.ltsGasoil,m.costoNetoGasoil,m.costoImpGasoil,m.costoCO2Gasoil,m.costoNetoGasoil+m.costoImpGasoil+m.costoCO2Gasoil]);
-  });
+  [[d.mesEESSenCD||{},'Quantium Diesel (en CD, Axion)','Diesel X10 (en CD, Axion)'],[d.mesEESSotras||{},'Euro Diesel (fuera de CD)','Gasoil (fuera de CD)']].forEach(([src,nE,nG])=>d.allKeys.forEach(k=>{
+    const m=src[k]; if(!m) return;
+    if(m.ltsEuro>0) r2.push([mesNom(k),nE,m.ltsEuro,m.costoNetoEuro,m.costoImpEuro,m.costoCO2Euro,m.costoNetoEuro+m.costoImpEuro+m.costoCO2Euro]);
+    if(m.ltsGasoil>0) r2.push([mesNom(k),nG,m.ltsGasoil,m.costoNetoGasoil,m.costoImpGasoil,m.costoCO2Gasoil,m.costoNetoGasoil+m.costoImpGasoil+m.costoCO2Gasoil]);
+  }));
   r2.push([]);
   const tE=d.totE;
   r2.push(['TOTAL','',tE.ltsEuro+tE.ltsGasoil,tE.costoNetoEuro+tE.costoNetoGasoil,tE.costoImpEuro+tE.costoImpGasoil,tE.costoCO2Euro+tE.costoCO2Gasoil,(tE.costoNetoEuro+tE.costoNetoGasoil)+(tE.costoImpEuro+tE.costoImpGasoil)+(tE.costoCO2Euro+tE.costoCO2Gasoil)]);
