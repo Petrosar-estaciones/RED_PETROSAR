@@ -109,6 +109,9 @@
   .b-eesscd{background:#e0f9ff;color:#0891b2}
   .b-euro{background:#e8f5e9;color:#1b5e20}
   .b-gasoil{background:#fff3e0;color:#b45309}
+  /* Colores Axion (sector CD) */
+  .b-quantium{background:#e5e7eb;color:#374151}
+  .b-x10{background:#fde047;color:#713f12}
   /* VEH CARD */
   .veh-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:18px 22px;margin-bottom:18px;display:flex;align-items:center;gap:18px;box-shadow:var(--shadow-sm)}
   .veh-int{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:32px;color:var(--orange);line-height:1}
@@ -332,17 +335,17 @@
         <div class="precio-inp"><label>CO2 Euro ($/lts)</label><input type="number" id="pCO2Euro" value="0" step="0.001" readonly style="background:#f0f4f8;color:var(--txt);font-weight:600"></div>
         <div class="precio-inp"><label>CO2 Gasoil ($/lts)</label><input type="number" id="pCO2Gasoil" value="0" step="0.001" readonly style="background:#f0f4f8;color:var(--txt);font-weight:600"></div>
       </div>
-      <div style="font-size:11px;font-weight:600;color:#1a5fa8;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px;margin-top:12px;border-top:1px solid var(--border);padding-top:12px">Precios sector CD — Bandera Axion (hoja Precios Axion)</div>
+      <div style="font-size:11px;font-weight:600;color:#e4007c;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px;margin-top:12px;border-top:1px solid var(--border);padding-top:12px">Precios sector CD — Bandera Axion (hoja Precios Axion)</div>
       <div id="axionMesLabel" style="font-size:11px;color:var(--muted);margin-bottom:8px"></div>
       <div class="precio-grid">
-        <div class="precio-inp"><label>Quantium Diesel — Neto costo ($/lts)</label><input type="number" id="axEuro" value="0" step="0.001" readonly style="background:#e0f0ff;color:#1a5fa8;font-weight:600"></div>
-        <div class="precio-inp"><label>Diesel X10 — Neto costo ($/lts)</label><input type="number" id="axGasoil" value="0" step="0.001" readonly style="background:#e0f0ff;color:#1a5fa8;font-weight:600"></div>
-        <div class="precio-inp"><label>Imp. Interno Quantium ($/lts)</label><input type="number" id="axImpEuro" value="0" step="0.001" readonly style="background:#e0f0ff;color:#1a5fa8;font-weight:600"></div>
-        <div class="precio-inp"><label>Imp. Interno X10 ($/lts)</label><input type="number" id="axImpGasoil" value="0" step="0.001" readonly style="background:#e0f0ff;color:#1a5fa8;font-weight:600"></div>
-        <div class="precio-inp"><label>CO2 Quantium ($/lts)</label><input type="number" id="axCO2Euro" value="0" step="0.001" readonly style="background:#e0f0ff;color:#1a5fa8;font-weight:600"></div>
-        <div class="precio-inp"><label>CO2 X10 ($/lts)</label><input type="number" id="axCO2Gasoil" value="0" step="0.001" readonly style="background:#e0f0ff;color:#1a5fa8;font-weight:600"></div>
-        <div class="precio-inp"><label>Quantium — Neto venta ($/lts)</label><input type="number" id="axVtaEuro" value="0" step="0.001" readonly style="background:#e0f0ff;color:#1a5fa8;font-weight:600"></div>
-        <div class="precio-inp"><label>X10 — Neto venta ($/lts)</label><input type="number" id="axVtaGasoil" value="0" step="0.001" readonly style="background:#e0f0ff;color:#1a5fa8;font-weight:600"></div>
+        <div class="precio-inp"><label>Quantium Diesel — Neto costo ($/lts)</label><input type="number" id="axEuro" value="0" step="0.001" readonly style="background:#fde6f2;color:#e4007c;font-weight:600"></div>
+        <div class="precio-inp"><label>Diesel X10 — Neto costo ($/lts)</label><input type="number" id="axGasoil" value="0" step="0.001" readonly style="background:#fde6f2;color:#e4007c;font-weight:600"></div>
+        <div class="precio-inp"><label>Imp. Interno Quantium ($/lts)</label><input type="number" id="axImpEuro" value="0" step="0.001" readonly style="background:#fde6f2;color:#e4007c;font-weight:600"></div>
+        <div class="precio-inp"><label>Imp. Interno X10 ($/lts)</label><input type="number" id="axImpGasoil" value="0" step="0.001" readonly style="background:#fde6f2;color:#e4007c;font-weight:600"></div>
+        <div class="precio-inp"><label>CO2 Quantium ($/lts)</label><input type="number" id="axCO2Euro" value="0" step="0.001" readonly style="background:#fde6f2;color:#e4007c;font-weight:600"></div>
+        <div class="precio-inp"><label>CO2 X10 ($/lts)</label><input type="number" id="axCO2Gasoil" value="0" step="0.001" readonly style="background:#fde6f2;color:#e4007c;font-weight:600"></div>
+        <div class="precio-inp"><label>Quantium — Neto venta ($/lts)</label><input type="number" id="axVtaEuro" value="0" step="0.001" readonly style="background:#fde6f2;color:#e4007c;font-weight:600"></div>
+        <div class="precio-inp"><label>X10 — Neto venta ($/lts)</label><input type="number" id="axVtaGasoil" value="0" step="0.001" readonly style="background:#fde6f2;color:#e4007c;font-weight:600"></div>
       </div>
       <div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px;margin-top:12px;border-top:1px solid var(--border);padding-top:12px">Precios Neto de Venta — PETROSAR (para Ingreso ESCD)</div>
       <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Columnas 7 y 8 del sheet Precios: <code style="background:var(--bg);padding:2px 6px;border-radius:4px">pNetaVtaEuro</code> y <code style="background:var(--bg);padding:2px 6px;border-radius:4px">pNetaVtaGasoil</code></div>
@@ -1925,7 +1928,8 @@ async function cargarValorizacion(){
     return n.charAt(0).toUpperCase()+n.slice(1);
   }
 
-  function tablaValorizacion(mesesObj, tot, titulo, showVta, color){
+  function tablaValorizacion(mesesObj, tot, titulo, showVta, color, prods){
+    const pE=(prods&&prods.euro)||['Euro Diesel','b-euro'], pG=(prods&&prods.gasoil)||['Gasoil','b-gasoil'];
     const keys=Object.keys(mesesObj).sort();
     if(!keys.length) return `<div style="padding:16px 20px;color:var(--muted);font-size:13px">Sin despachos en el período</div>`;
     const totCostoNeto=tot.costoNetoEuro+tot.costoNetoGasoil;
@@ -1954,7 +1958,7 @@ async function cargarValorizacion(){
               const nom=mesNom(k);
               if(d.ltsEuro>0) rows.push(`<tr>
                 <td style="font-weight:500">${nom}</td>
-                <td><span class="badge b-euro">Euro Diesel</span></td>
+                <td><span class="badge ${pE[1]}">${pE[0]}</span></td>
                 <td>${fmtN(d.ltsEuro)}</td>
                 <td>${fmtARS2(d.costoNetoEuro)}</td>
                 <td>${fmtARS2(d.costoImpEuro)}</td>
@@ -1964,7 +1968,7 @@ async function cargarValorizacion(){
               </tr>`);
               if(d.ltsGasoil>0) rows.push(`<tr>
                 <td style="font-weight:500">${d.ltsEuro>0?'':nom}</td>
-                <td><span class="badge b-gasoil">Gasoil</span></td>
+                <td><span class="badge ${pG[1]}">${pG[0]}</span></td>
                 <td>${fmtN(d.ltsGasoil)}</td>
                 <td>${fmtARS2(d.costoNetoGasoil)}</td>
                 <td>${fmtARS2(d.costoImpGasoil)}</td>
@@ -2002,7 +2006,7 @@ async function cargarValorizacion(){
     <!-- KPIs resumen -->
     <div class="kpi-grid fade">
       <div class="kpi"><div class="kpi-lbl">Petrosar sin CD — lts</div><div class="kpi-val">${fmtN(totP.ltsEuro+totP.ltsGasoil)}</div><div class="kpi-unit">neto costo: ${fmtARS2(totPCostoNeto)} · total: ${fmtARS2(totPCostoTotal)}</div></div>
-      <div class="kpi" style="border-color:#1a5fa8"><div class="kpi-lbl">CD (Axion) — lts</div><div class="kpi-val" style="color:#1a5fa8">${fmtN(totC.ltsEuro+totC.ltsGasoil)}</div><div class="kpi-unit">neto costo: ${fmtARS2(totCCostoNeto)} · total: ${fmtARS2(totCCostoTotal)}</div></div>
+      <div class="kpi" style="border-color:#e4007c"><div class="kpi-lbl" style="color:#e4007c">CD (Axion) — lts</div><div class="kpi-val" style="color:#e4007c">${fmtN(totC.ltsEuro+totC.ltsGasoil)}</div><div class="kpi-unit">neto costo: ${fmtARS2(totCCostoNeto)} · total: ${fmtARS2(totCCostoTotal)}</div></div>
       <div class="kpi"><div class="kpi-lbl">EESS CD — lts</div><div class="kpi-val">${fmtN(totE.ltsEuro+totE.ltsGasoil)}</div><div class="kpi-unit">total costo: ${fmtARS2(totECostoTotal)}</div></div>
       ${pVtaEuro>0||pVtaGasoil>0?`
       <div class="kpi" style="border-color:var(--green)"><div class="kpi-lbl">Petrosar — Neto Vta</div><div class="kpi-val" style="font-size:18px;color:var(--green)">${fmtARS2(totVta)}</div><div class="kpi-unit">precio neto de venta</div></div>
@@ -2015,8 +2019,8 @@ async function cargarValorizacion(){
     ${tablaValorizacion(mesPetrosar, totP, 'PETROSAR sin CD (AG, TP, VH, Base CR, Resero) — Precios generales', true, '#1a5fa8')}
 
     <!-- Tabla CD bandera Axion -->
-    <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#1a5fa8;text-transform:uppercase;margin-bottom:8px">Consumo Interno — CD (Bandera Axion)</div>
-    ${tablaValorizacion(mesCD, totC, 'CD — Valorización a Precios Axion', true, '#1a5fa8')}
+    <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#e4007c;text-transform:uppercase;margin-bottom:8px">Consumo Interno — CD (Bandera Axion)</div>
+    ${tablaValorizacion(mesCD, totC, 'CD — Valorización a Precios Axion', true, '#e4007c', {euro:['Quantium Diesel','b-quantium'], gasoil:['Diesel X10','b-x10']})}
     <div style="font-size:11px;color:var(--muted);margin:-12px 0 16px">${axTexto}</div>
 
     <!-- Tabla EESS CD -->
