@@ -189,6 +189,14 @@ const STOCK_FIJO_PLANTA={
   Tk2:{fechaCorte:"2026-11-30", stock:30772}, // Euro Tk2
   Tk3:{fechaCorte:"2026-11-30", stock:1200},  // Euro Tk3
 };
+// Descarga directa: remitos de bandera Axion que PAE descarga en la Estación CD (no pasan por la planta).
+// Se guardan como RTO/FAC con Destino = ESTACION CD y no suman al stock de planta. Destino vacío = planta (Agro Axion).
+// Solo cuenta para cargas desde esta fecha: el stock de planta anterior queda como estaba.
+const DESCARGA_DIRECTA_DESDE="2026-12-17";
+const DESCARGA_DIRECTA=["ESTACION CD"];
+const esDescargaDirecta=m=>["RTO","FAC"].includes(m.ref)&&String(m.fecha||"").slice(0,10)>=DESCARGA_DIRECTA_DESDE&&DESCARGA_DIRECTA.includes(String(m.destino||"").toUpperCase().trim());
+const cdALitros=d=>{const n=k=>parseFloat((d||{})[k])||0;const e=n("tk1")+n("tk2"),g=n("tk3");return {tk1:g?String(g):"",tk2:e?String(e):"",tk3:""};};
+const parseDist=s=>{try{const o=JSON.parse(s||"{}");return o&&typeof o==="object"?o:{};}catch(e){return {};}};
 const TIPOS=[{val:"RTO",label:"RTO — Remito"},{val:"FAC",label:"FAC — Factura"},{val:"PS",label:"PS  — Despacho"}];
 
 /* ══ COMPONENTES COMUNES ══════════════════════════════════════════════════ */
@@ -517,6 +525,7 @@ function PlantaGranel({showToast}){
   const [tab,setTab]=useState("movs");
   const [fMes,setFMes]=useState("");
   const [fTipo,setFTipo]=useState("");
+  const [fCanal,setFCanal]=useState("");
   const [fQ,setFQ]=useState("");
   const [editId,setEditId]=useState(null);
   const [syncing,setSyncing]=useState(false);
@@ -565,14 +574,18 @@ function PlantaGranel({showToast}){
         const previo=campos.comp&&movs.find(m=>m.ref!=="PS"&&String(m.comp)===String(campos.comp));
         if(previo){
           const tks=["tk1","tk2","tk3"].filter(k=>campos[k]);
-          const nuevo={...previo,distribucion:{},factura:campos.factura};
-          if(tks.length){ ["tk1","tk2","tk3"].forEach(k=>{nuevo[k]=campos[k]||"0";}); }
+          const nuevo={...previo,distribucion:parseDist(previo.tanqueDestino),factura:campos.factura};
+          if(tks.length){
+            const n=v=>parseFloat(v)||0, fX=n(campos.tk1), fQ=n(campos.tk2)+n(campos.tk3), rX=n(previo.tk1), rQ=n(previo.tk2)+n(previo.tk3);
+            if(Math.abs(fX-rX)>=1||Math.abs(fQ-rQ)>=1) notas.push(`Revisá los litros: la foto de la factura dice Diesel X10 ${fX.toLocaleString("es-AR")} L y Quantium ${fQ.toLocaleString("es-AR")} L; el remito cargado tiene Diesel X10 ${rX.toLocaleString("es-AR")} L y Quantium ${rQ.toLocaleString("es-AR")} L. No cambié los litros.`);
+            else notas.push("Los litros de la factura coinciden con el remito.");
+          }
           if(!previo.pedido&&campos.pedido) nuevo.pedido=campos.pedido;
           const cambios=["tk1","tk2","tk3"].filter(k=>String(parseFloat(previo[k])||0)!==String(parseFloat(nuevo[k])||0)).map(k=>`${k.toUpperCase()} ${(parseFloat(previo[k])||0).toLocaleString("es-AR")} → ${(parseFloat(nuevo[k])||0).toLocaleString("es-AR")} L`);
-          notas.unshift(`Encontré el remito ${previo.comp} del ${previo.fecha}: le puse la factura ${campos.factura}${cambios.length?" y los litros de la factura ("+cambios.join(", ")+")":" (los litros ya coincidían)"}. Tocá Guardar para actualizarlo.`);
+          notas.unshift(`Encontré el remito ${previo.comp} del ${previo.fecha}: le puse la factura ${campos.factura}. Tocá Guardar para actualizarlo.`);
           if(previo.factura&&previo.factura!==campos.factura) notas.push(`Ese remito tenía cargada la factura ${previo.factura}.`);
           setEditId(previo.id); setForm(nuevo);
-          setOcr({estado:"listo",msg:"",preview,texto:data.texto||"",fotoUrl:data.fotoUrl||"",campos:["factura",...tks],notas});
+          setOcr({estado:"listo",msg:"",preview,texto:data.texto||"",fotoUrl:data.fotoUrl||"",campos:["factura"],notas});
           return;
         }
         if(campos.comp) notas.unshift(`No encontré el remito ${campos.comp} cargado: queda como un ingreso nuevo con los datos de la factura.`);
@@ -589,7 +602,7 @@ function PlantaGranel({showToast}){
   const stocks=useMemo(()=>{
     const st={...initStock};
     TANKS.forEach(tk=>{ if(STOCK_FIJO_PLANTA[tk]) st[tk]=STOCK_FIJO_PLANTA[tk].stock; });
-    movs.forEach(m=>{const sg=["RTO","FAC"].includes(m.ref)?1:-1;TANKS.forEach(tk=>{
+    movs.forEach(m=>{if(esDescargaDirecta(m))return;const sg=["RTO","FAC"].includes(m.ref)?1:-1;TANKS.forEach(tk=>{
       const fija=STOCK_FIJO_PLANTA[tk];
       if(fija&&String(m.fecha||"").slice(0,10)<fija.fechaCorte) return; // anterior al corte: ya absorbido en el stock fijo
       st[tk]=(st[tk]||0)+sg*(parseFloat(m[tk.toLowerCase()])||0);
@@ -601,15 +614,33 @@ function PlantaGranel({showToast}){
   const displayed=useMemo(()=>[...movs]
     .filter(m=>!fMes||m.fecha.slice(0,7)===fMes)
     .filter(m=>!fTipo||m.ref===fTipo)
+    .filter(m=>!fCanal||(fCanal==="CD"?esDescargaDirecta(m):!esDescargaDirecta(m)))
     .filter(m=>{if(!fQ)return true;const q=fQ.toLowerCase();return(m.receptor||"").toLowerCase().includes(q)||(m.proveedor||"").toLowerCase().includes(q)||(m.destino||"").toLowerCase().includes(q)||(m.comp||"").toLowerCase().includes(q);})
     .sort((a,b)=>b.fecha.localeCompare(a.fecha))
-  ,[movs,fMes,fTipo,fQ]);
+  ,[movs,fMes,fTipo,fQ,fCanal]);
+
+  const exportarBanderaCD=()=>{
+    const rows=movs.filter(m=>esDescargaDirecta(m)&&(!fMes||m.fecha.slice(0,7)===fMes)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    if(!rows.length){showToast("No hay descargas de bandera en la Estación CD"+(fMes?" en "+fMes:""),"err",4000);return;}
+    const tq=DESTINO_TANQUES["ESTACION CD"];
+    const aoa=[["Fecha","Tipo","Remito","N° Pedido","N° Factura","Proveedor","Diesel X10 (L)","Quantium (L)","Total (L)",...tq.map(t=>"CD "+t.label+" (L)")]];
+    rows.forEach(m=>{
+      const x10=parseFloat(m.tk1)||0, qd=(parseFloat(m.tk2)||0)+(parseFloat(m.tk3)||0), d=parseDist(m.tanqueDestino);
+      aoa.push([m.fecha,m.ref,m.comp,m.pedido,m.factura,m.proveedor,x10,qd,x10+qd,...tq.map(t=>parseFloat(d[t.id])||0)]);
+    });
+    const tot=c=>rows.length?aoa.slice(1).reduce((a,r)=>a+(parseFloat(r[c])||0),0):0;
+    aoa.push(["TOTAL","","","","","",tot(6),tot(7),tot(8),...tq.map((t,i)=>tot(9+i))]);
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"]=aoa[0].map((h,i)=>({wch:i<6?14:16}));
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Bandera CD");
+    XLSX.writeFile(wb,`descargas_bandera_CD_${fMes||"todas"}.xlsx`);
+  };
 
   const mesMovs=useMemo(()=>fMes?movs.filter(m=>m.fecha.slice(0,7)===fMes):movs,[movs,fMes]);
-  const litros=tipo=>mesMovs.filter(m=>tipo==="in"?["RTO","FAC"].includes(m.ref):m.ref==="PS").reduce((a,m)=>a+TANKS.reduce((b,tk)=>b+(parseFloat(m[tk.toLowerCase()])||0),0),0);
+  const litros=tipo=>mesMovs.filter(m=>tipo==="in"?["RTO","FAC"].includes(m.ref)&&!esDescargaDirecta(m):tipo==="cd"?esDescargaDirecta(m):m.ref==="PS").reduce((a,m)=>a+TANKS.reduce((b,tk)=>b+(parseFloat(m[tk.toLowerCase()])||0),0),0);
   const resumen=useMemo(()=>{
     const d={};
-    mesMovs.forEach(m=>{const k=m.receptor||m.proveedor||"—";if(!d[k])d[k]={ing:0,eg:0,n:0};const t=TANKS.reduce((a,tk)=>a+(parseFloat(m[tk.toLowerCase()])||0),0);if(["RTO","FAC"].includes(m.ref))d[k].ing+=t;else d[k].eg+=t;d[k].n++;});
+    mesMovs.forEach(m=>{const k=esDescargaDirecta(m)?(m.proveedor||"—")+" → EST. CD (bandera)":(m.receptor||m.proveedor||"—");if(!d[k])d[k]={ing:0,eg:0,n:0};const t=TANKS.reduce((a,tk)=>a+(parseFloat(m[tk.toLowerCase()])||0),0);if(["RTO","FAC"].includes(m.ref))d[k].ing+=t;else d[k].eg+=t;d[k].n++;});
     return Object.entries(d).sort((a,b)=>b[1].eg-a[1].eg);
   },[mesMovs]);
 
@@ -630,7 +661,7 @@ function PlantaGranel({showToast}){
 
     // AUTO-SYNC BASE CR: si el receptor/destino es BASE CR y hay litros Euro (Tk2+Tk3)
     const esBaseCR = (payload.receptor||"").toUpperCase().includes("BASE CR") || (payload.destino||"").toUpperCase().includes("BASE CR");
-    const litrosEuro = (parseFloat(payload.tk2)||0) + (parseFloat(payload.tk3)||0);
+    const litrosEuro = (parseFloat(payload.tk1)||0) + (parseFloat(payload.tk2)||0) + (parseFloat(payload.tk3)||0); // incluye Gasoil Tk1: Base CR tiene un solo tanque (Euro)
     if(!editId && esBaseCR && litrosEuro > 0 && mesCerradoCR(payload.fecha)){
       showToast(`✓ Planta OK — ingreso a Base CR NO registrado: ${fmtMesCR(payload.fecha.slice(0,7))} está cerrado`,"err",6000);
     } else if(!editId && esBaseCR && litrosEuro > 0){
@@ -726,7 +757,7 @@ function PlantaGranel({showToast}){
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9}}>
                 <div><label style={lbl}>Fecha</label><input style={{...inp,...hl("fecha")}} type="date" value={form.fecha} onChange={e=>setForm({...form,fecha:e.target.value})}/></div>
                 <div><label style={lbl}>Tipo</label>
-                  <select style={{...inp,...hl("ref")}} value={form.ref} onChange={e=>setForm({...form,ref:e.target.value})}>
+                  <select style={{...inp,...hl("ref")}} value={form.ref} onChange={e=>{const r=e.target.value;const cambia=["RTO","FAC"].includes(r)!==["RTO","FAC"].includes(form.ref);setForm({...form,ref:r,...(cambia?{destino:"",distribucion:{}}:{})});}}>
                     {TIPOS.map(t=><option key={t.val} value={t.val}>{t.val}</option>)}
                   </select>
                 </div>
@@ -736,12 +767,48 @@ function PlantaGranel({showToast}){
                 <div><label style={lbl}>N° Pedido</label><input style={{...inp,...hl("pedido")}} placeholder="—" value={form.pedido} onChange={e=>setForm({...form,pedido:e.target.value})}/></div>
               </div>
               {esI?(
+                <React.Fragment>
                 <div><label style={lbl}>Proveedor</label>
                   <select style={{...inp,...hl("proveedor")}} value={form.proveedor} onChange={e=>setForm({...form,proveedor:e.target.value})}>
                     <option value="">— seleccionar —</option>
                     {conValor(listas.CLIENTES,form.proveedor).map(c=><option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
+                <div><label style={lbl}>Descarga en</label>
+                  <select style={{...inp,...hl("destino"),fontWeight:DESCARGA_DIRECTA.includes(form.destino)?700:400}} value={DESCARGA_DIRECTA.includes(form.destino)?form.destino:""} onChange={e=>setForm({...form,destino:e.target.value,distribucion:{},tk1:"",tk2:"",tk3:""})}>
+                    <option value="">PLANTA — Agro Axion (suma al stock de planta)</option>
+                    <option value="ESTACION CD">ESTACIÓN CD — Bandera Axion (descarga directa)</option>
+                  </select>
+                </div>
+                {DESCARGA_DIRECTA.includes(form.destino)&&(
+                  <div style={{background:"#eef3fb",border:"1px solid #1a4878",borderRadius:8,padding:"10px 12px"}}>
+                    <div style={{fontFamily:"'Barlow Condensed'",fontSize:10,fontWeight:700,letterSpacing:2,color:"#1a4878",textTransform:"uppercase",marginBottom:4}}>
+                      Descarga en tanques de Estación CD
+                    </div>
+                    <div style={{fontSize:11,color:P.inkM,marginBottom:8,lineHeight:1.35}}>No suma al stock de planta. Cargá los litros del remito una sola vez, en el tanque de CD donde se descargaron.</div>
+                    {DESTINO_TANQUES[form.destino].map(tk=>(
+                      <div key={tk.id} style={{display:"grid",gridTemplateColumns:"1fr 90px",gap:8,marginBottom:6,alignItems:"center"}}>
+                        <label style={{...lbl,margin:0,color:P.inkM}}>CD {tk.label}</label>
+                        <input
+                          style={{...inp,borderColor:(form.distribucion[tk.id]||0)>0?"#1a4878":P.border,fontWeight:(form.distribucion[tk.id]||0)>0?700:400,textAlign:"right"}}
+                          type="number" placeholder="0"
+                          value={form.distribucion[tk.id]||""}
+                          onChange={e=>{const v=parseFloat(e.target.value)||0;setForm(f=>{const d={...f.distribucion,[tk.id]:v};return {...f,distribucion:d,...cdALitros(d)};});}}
+                        />
+                      </div>
+                    ))}
+                    {(()=>{
+                      const totalDist=Object.values(form.distribucion||{}).reduce((a,b)=>a+(parseFloat(b)||0),0);
+                      const totalTk=(parseFloat(form.tk1)||0)+(parseFloat(form.tk2)||0)+(parseFloat(form.tk3)||0);
+                      if(totalDist===0) return <div style={{fontSize:11,color:P.accent,textAlign:"right"}}>Falta cargar los litros en los tanques de CD</div>;
+                      const L=cdALitros(form.distribucion);
+                      return <div style={{fontFamily:"'Barlow Condensed'",fontSize:12,fontWeight:700,color:P.green,textAlign:"right",marginTop:4}}>
+                        Total remito {fmt(totalDist)} L · Quantium {fmt(parseFloat(L.tk2)||0)} · Diesel X10 {fmt(parseFloat(L.tk1)||0)}
+                      </div>;
+                    })()}
+                  </div>
+                )}
+                </React.Fragment>
               ):(
                 <React.Fragment>
                   <div><label style={lbl}>Receptor / Cliente</label>
@@ -803,7 +870,7 @@ function PlantaGranel({showToast}){
                   </div>
                 </React.Fragment>
               )}
-              <div style={{background:P.bg,border:`1px solid ${P.border}`,borderRadius:8,padding:"11px 13px"}}>
+              {!(esI&&DESCARGA_DIRECTA.includes(form.destino))&&(<div style={{background:P.bg,border:`1px solid ${P.border}`,borderRadius:8,padding:"11px 13px"}}>
                 <div style={{fontFamily:"'Barlow Condensed'",fontSize:10,fontWeight:700,letterSpacing:2,color:P.inkL,textTransform:"uppercase",marginBottom:9}}>Litros por tanque</div>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8}}>
                   {TANKS.map(tk=>(
@@ -814,7 +881,7 @@ function PlantaGranel({showToast}){
                   ))}
                 </div>
                 {fTot>0&&<div style={{fontFamily:"'Barlow Condensed'",fontSize:13,fontWeight:700,color:esI?P.green:P.accent,textAlign:"right",marginTop:7}}>{esI?"+":"−"}{fmt(fTot)} L</div>}
-              </div>
+              </div>)}
               <div><label style={lbl}>N° Factura</label><input style={{...inp,...hl("factura")}} placeholder="—" value={form.factura} onChange={e=>setForm({...form,factura:e.target.value})}/></div>
               <div style={{display:"flex",gap:8,paddingTop:2}}>
                 <button onClick={submit} style={{flex:1,background:esI?"#1a4878":P.accent,border:"none",borderRadius:7,color:"#fff",fontFamily:"'Barlow Condensed'",fontWeight:700,fontSize:14,letterSpacing:2,padding:"11px 0",cursor:"pointer",textTransform:"uppercase"}}>
@@ -835,6 +902,14 @@ function PlantaGranel({showToast}){
                   {TIPOS.map(t=><option key={t.val} value={t.val}>{t.val}</option>)}
                 </select>
               </div>
+              <div><label style={lbl}>Canal</label>
+                <select style={{...inp,width:170}} value={fCanal} onChange={e=>setFCanal(e.target.value)}>
+                  <option value="">Todos</option>
+                  <option value="PLANTA">Planta (Agro Axion)</option>
+                  <option value="CD">Bandera Est. CD</option>
+                </select>
+              </div>
+              <button onClick={exportarBanderaCD} title="Descarga en Excel los remitos de bandera Axion descargados en la Estación CD (respeta el mes elegido)" style={{background:"#1a4878",border:"none",borderRadius:6,color:"#fff",fontFamily:"'Barlow Condensed'",fontWeight:700,fontSize:12,letterSpacing:1,padding:"9px 12px",cursor:"pointer",whiteSpace:"nowrap"}}>⬇ Excel bandera CD</button>
               <div style={{flex:1}}><label style={lbl}>Buscar</label><input style={inp} placeholder="Cliente, proveedor, destino…" value={fQ} onChange={e=>setFQ(e.target.value)}/></div>
               <div style={{fontFamily:"'Barlow Condensed'",fontSize:11,color:P.inkL,paddingBottom:9}}>{displayed.length} registros</div>
             </div>
@@ -860,14 +935,14 @@ function PlantaGranel({showToast}){
                           <td style={{padding:"8px 13px"}}><Badge tipo={m.ref}/></td>
                           <td style={{padding:"8px 13px",color:P.inkM}}>{m.comp||"—"}</td>
                           <td style={{padding:"8px 13px",fontWeight:600,color:P.ink,whiteSpace:"nowrap"}}>{m.receptor||m.proveedor||"—"}</td>
-                          <td style={{padding:"8px 13px",color:P.inkM,whiteSpace:"nowrap"}}>{m.destino||"—"}</td>
+                          <td style={{padding:"8px 13px",color:esDescargaDirecta(m)?"#1a4878":P.inkM,fontWeight:esDescargaDirecta(m)?700:400,whiteSpace:"nowrap"}}>{esDescargaDirecta(m)?"EST. CD · bandera":(isIng?"Planta":(m.destino||"—"))}</td>
                           {[t1,t2,t3].map((v,i)=>(
                             <td key={i} style={{padding:"8px 13px",textAlign:"right",color:v?(isIng?P.green:P.accentL):P.border,fontVariantNumeric:"tabular-nums"}}>{v?fmt(v):"—"}</td>
                           ))}
                           <td style={{padding:"8px 13px",textAlign:"right",fontFamily:"'Barlow Condensed'",fontSize:15,fontWeight:700,color:isIng?P.green:P.accent,whiteSpace:"nowrap"}}>{isIng?"+":"−"}{fmt(tot)}</td>
                           <td style={{padding:"8px 13px"}}>
                             <div style={{display:"flex",gap:4}}>
-                              <button className="ba" onClick={()=>{setForm({...m,distribucion:{}});setEditId(m.id);}} style={{background:"#e6f0ff",border:"none",borderRadius:4,color:P.blue,fontSize:12,padding:"4px 9px"}}>✏️</button>
+                              <button className="ba" onClick={()=>{setForm({...m,distribucion:parseDist(m.tanqueDestino)});setEditId(m.id);}} style={{background:"#e6f0ff",border:"none",borderRadius:4,color:P.blue,fontSize:12,padding:"4px 9px"}}>✏️</button>
                               <button className="ba" onClick={async()=>{ if(!window.confirm("¿Eliminar?"))return; setMovs(p=>p.filter(x=>x.id!==m.id)); try{await gasPost(GAS_URL_PLANTA,{action:"delete",id:m.id});showToast("✓ Eliminado","ok");}catch(e){} }} style={{background:"#fff0ee",border:"none",borderRadius:4,color:P.red,fontSize:12,padding:"4px 9px"}}>🗑</button>
                             </div>
                           </td>
@@ -888,10 +963,11 @@ function PlantaGranel({showToast}){
             <div><label style={lbl}>Período</label><input style={{...inp,width:158}} type="month" value={fMes} onChange={e=>setFMes(e.target.value)}/></div>
           </div>
           <div style={{display:"flex",gap:12,marginBottom:22,flexWrap:"wrap"}}>
-            <Stat label="Ingresos del período" value={Math.round(litros("in"))} color={P.green} idx={0}/>
+            <Stat label="Ingresos a planta (Agro)" value={Math.round(litros("in"))} color={P.green} idx={0}/>
             <Stat label="Despachos del período" value={Math.round(litros("out"))} color={P.accent} idx={1}/>
             <Stat label="Neto" value={Math.round(litros("in")-litros("out"))} color="#c89020" idx={2}/>
             <Stat label="Movimientos" value={mesMovs.length} unit="" color={P.blue} idx={3}/>
+            <Stat label="Descargas bandera Est. CD" value={Math.round(litros("cd"))} color="#1a4878" idx={4}/>
           </div>
           <div style={{background:P.card,border:`1px solid ${P.border}`,borderRadius:12,overflow:"hidden"}}>
             <div style={{padding:"12px 20px",background:P.bg,borderBottom:`1px solid ${P.border}`,fontFamily:"'Barlow Condensed'",fontWeight:700,fontSize:11,letterSpacing:3,color:P.inkL,textTransform:"uppercase"}}>Por cliente / proveedor</div>
